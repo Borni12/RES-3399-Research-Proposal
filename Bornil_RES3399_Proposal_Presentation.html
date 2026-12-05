@@ -1,0 +1,2091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bio-Adaptive Rest Frames in Surgical VR — RES 3399 Keynote</title>
+<style>
+  :root {
+    --bg-deep: #070e1f;
+    --bg-card: #121f3f;
+    --bg-card-2: #17274f;
+    --border-subtle: rgba(148, 163, 184, 0.22);
+    --cyan: #22d3ee;
+    --mint: #34d399;
+    --coral: #fb7185;
+    --amber: #fbbf24;
+    --violet: #a78bfa;
+    --text-main: #f8fafc;
+    --text-muted: #cbd5e1;
+    --text-dim: #94a3b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: #030712;
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ==================== PRESENTER HUD (NEVER WRAPS) ==================== */
+  .hud-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 52px;
+    background: rgba(7, 14, 31, 0.96);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    z-index: 1000;
+    gap: 5px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .hud-bar::-webkit-scrollbar { display: none; }
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .hud-brand {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--cyan);
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-right: 2px;
+  }
+  .hud-btn {
+    background: #162447;
+    color: var(--text-main);
+    border: 1px solid rgba(148,163,184,0.28);
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  }
+  .hud-btn:hover { background: #213566; border-color: var(--cyan); }
+  .hud-btn:active { transform: scale(0.96); }
+  .hud-btn.primary { background: #0e7490; border-color: #22d3ee; color: #fff; }
+  .hud-btn.primary:hover { background: #0891b2; }
+  .hud-btn.accent-coral { background: #9f1239; border-color: #fb7185; color: #fff; }
+  .hud-btn.accent-coral:hover { background: #be123c; }
+  .hud-btn.active { background: #064e3b; border-color: var(--mint); color: var(--mint); }
+  .hud-counter {
+    font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    padding: 0 3px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .hud-timer {
+    font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--mint);
+    background: rgba(52, 211, 153, 0.14);
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    border-radius: 7px;
+    padding: 4px 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .hud-timer.warn { color: var(--amber); border-color: var(--amber); background: rgba(251, 191, 36, 0.16); }
+  .hud-timer.over { color: var(--coral); border-color: var(--coral); background: rgba(251, 113, 133, 0.18); }
+
+  /* ==================== STAGE & CINEMATIC TRANSITIONS ==================== */
+  .stage-viewport {
+    position: fixed;
+    top: 52px; left: 0; right: 0; bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 45%, #0d1a38 0%, #030712 80%);
+    overflow: hidden;
+  }
+  .stage-scaler {
+    width: 1280px;
+    height: 720px;
+    position: relative;
+    transform-origin: center center;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(148, 163, 184, 0.2);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--bg-deep);
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    width: 1280px;
+    height: 720px;
+    background: linear-gradient(135deg, #070e1f 0%, #0d1936 52%, #091229 100%);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.95) translateY(18px);
+    transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 1;
+  }
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1) translateY(0);
+    z-index: 5;
+  }
+  .slide.leaving {
+    opacity: 0;
+    transform: scale(1.03) translateY(-14px);
+    z-index: 2;
+  }
+
+  /* Living ambient background orbs */
+  .ambient-orb {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    animation: orbDrift 11s ease-in-out infinite alternate;
+  }
+  .orb-1 {
+    width: 460px; height: 460px;
+    top: -170px; right: -120px;
+    background: radial-gradient(circle, rgba(34, 211, 238, 0.14) 0%, rgba(34, 211, 238, 0) 70%);
+  }
+  .orb-2 {
+    width: 380px; height: 380px;
+    bottom: -150px; left: -100px;
+    background: radial-gradient(circle, rgba(52, 211, 153, 0.11) 0%, rgba(52, 211, 153, 0) 70%);
+    animation-delay: -5s;
+  }
+  @keyframes orbDrift {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(26px, 18px) scale(1.1); }
+  }
+
+  /* Staggered keynote entrance choreography */
+  .slide .k-anim {
+    opacity: 0;
+    transform: translateY(22px) scale(0.98);
+    transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .slide.active .k-anim { opacity: 1; transform: translateY(0) scale(1); }
+  .slide.active .d1 { transition-delay: 0.08s; }
+  .slide.active .d2 { transition-delay: 0.16s; }
+  .slide.active .d3 { transition-delay: 0.24s; }
+  .slide.active .d4 { transition-delay: 0.32s; }
+  .slide.active .d5 { transition-delay: 0.40s; }
+
+  @keyframes floatSlow {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+  }
+  .float-live { animation: floatSlow 4.2s ease-in-out infinite; }
+
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.35); }
+    50% { box-shadow: 0 0 22px 2px rgba(34, 211, 238, 0.28); }
+  }
+  .glow-pulse { animation: pulseGlow 3s ease-in-out infinite; }
+
+  /* ==================== SLIDE CHROME ==================== */
+  .slide-header {
+    height: 50px;
+    padding: 16px 44px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    z-index: 2;
+  }
+  .section-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(34, 211, 238, 0.13);
+    border: 1px solid rgba(34, 211, 238, 0.42);
+    color: var(--cyan);
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 5px 13px;
+    border-radius: 999px;
+  }
+  .section-pill.coral { background: rgba(251, 113, 133, 0.15); border-color: rgba(251, 113, 133, 0.48); color: var(--coral); }
+  .section-pill.mint { background: rgba(52, 211, 153, 0.15); border-color: rgba(52, 211, 153, 0.48); color: var(--mint); }
+  .section-pill.amber { background: rgba(251, 191, 36, 0.15); border-color: rgba(251, 191, 36, 0.48); color: var(--amber); }
+
+  .slide-num-badge {
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-weight: 700;
+  }
+
+  .slide-body {
+    flex: 1;
+    padding: 10px 44px 10px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    z-index: 2;
+    overflow: hidden;
+  }
+
+  .slide-title {
+    font-size: 36px;
+    font-weight: 900;
+    line-height: 1.12;
+    color: #ffffff;
+    letter-spacing: -0.7px;
+    margin-bottom: 14px;
+  }
+  .hl-cyan { color: var(--cyan); }
+  .hl-mint { color: var(--mint); }
+  .hl-coral { color: var(--coral); }
+  .hl-amber { color: var(--amber); }
+
+  .slide-footer {
+    height: 34px;
+    padding: 0 44px;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-dim);
+    position: relative;
+    z-index: 2;
+    background: rgba(6, 12, 28, 0.65);
+  }
+
+  /* ==================== REUSABLE VISUAL CARDS ==================== */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; flex: 1; min-height: 0; }
+  .grid-2-vis-left { display: grid; grid-template-columns: 1.24fr 0.76fr; gap: 22px; flex: 1; min-height: 0; }
+  .grid-2-vis-right { display: grid; grid-template-columns: 0.78fr 1.22fr; gap: 22px; flex: 1; min-height: 0; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.25s ease, border-color 0.25s ease;
+  }
+  .card.interactive:hover { transform: translateY(-3px); border-color: var(--cyan); cursor: pointer; }
+  .card.cyan-b { border-color: rgba(34, 211, 238, 0.48); }
+  .card.mint-b { border-color: rgba(52, 211, 153, 0.48); }
+  .card.coral-b { border-color: rgba(251, 113, 133, 0.48); }
+  .card.amber-b { border-color: rgba(251, 191, 36, 0.48); }
+
+  .k-big-num {
+    font-size: 32px;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .k-heading {
+    font-size: 18px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+  .k-sub {
+    font-size: 14px;
+    line-height: 1.38;
+    color: var(--text-muted);
+  }
+  .cite-tag {
+    display: inline-block;
+    font-size: 11.5px;
+    color: var(--cyan);
+    font-weight: 700;
+    margin-top: 4px;
+  }
+
+  /* 3D Parallax Image Frame */
+  .vis-frame {
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: #060c1b;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.18s ease-out;
+    transform-style: preserve-3d;
+  }
+  .vis-frame img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .vis-caption {
+    position: absolute;
+    bottom: 10px; left: 12px; right: 12px;
+    background: rgba(7, 14, 31, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Interactive Wipe Comparison (Slide 3) */
+  .wipe-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(34, 211, 238, 0.4);
+    background: #070e1f;
+    user-select: none;
+  }
+  .wipe-handle {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 4px;
+    background: var(--cyan);
+    box-shadow: 0 0 18px var(--cyan);
+    cursor: ew-resize;
+    z-index: 6;
+  }
+  .wipe-knob {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: #0e7490;
+    border: 2px solid #fff;
+    color: #fff;
+    font-weight: 900;
+    font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.6);
+  }
+
+  /* Hotspot Pins (Slide 7) */
+  .hotspot-pin {
+    position: absolute;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: rgba(34, 211, 238, 0.92);
+    border: 2px solid #fff;
+    color: #070e1f;
+    font-weight: 900;
+    font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 0 16px rgba(34, 211, 238, 0.8);
+    animation: pulseGlow 2.4s infinite;
+    z-index: 5;
+  }
+  .hotspot-pin:hover { transform: scale(1.18); background: var(--mint); }
+
+  /* Buttons */
+  .pill-btn {
+    background: #17274f;
+    color: var(--text-muted);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 9px;
+    padding: 7px 13px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pill-btn:hover { border-color: var(--cyan); color: #fff; }
+  .pill-btn.active { background: #0e7490; border-color: var(--cyan); color: #fff; }
+  .pill-btn.active-coral { background: #9f1239; border-color: var(--coral); color: #fff; }
+  .pill-btn.active-mint { background: #065f46; border-color: var(--mint); color: #fff; }
+
+  /* Cover Slide */
+  .hero-bg { position: absolute; inset: 0; z-index: 0; }
+  .hero-bg img { width: 100%; height: 100%; object-fit: cover; }
+  .hero-scrim {
+    position: absolute; inset: 0;
+    background: linear-gradient(95deg, rgba(6, 12, 28, 0.95) 0%, rgba(6, 12, 28, 0.78) 46%, rgba(6, 12, 28, 0.18) 100%);
+    z-index: 1;
+  }
+  .hero-content {
+    position: relative; z-index: 3;
+    padding: 54px 56px;
+    max-width: 680px;
+    height: 100%;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .hero-title {
+    font-size: 52px;
+    font-weight: 900;
+    line-height: 1.05;
+    color: #fff;
+    letter-spacing: -1px;
+    margin-bottom: 16px;
+  }
+  .hero-sub {
+    font-size: 20px;
+    line-height: 1.4;
+    color: #e2e8f0;
+    margin-bottom: 24px;
+    font-weight: 500;
+  }
+  .hero-meta {
+    background: rgba(12, 22, 46, 0.88);
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    border-radius: 14px;
+    padding: 14px 18px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+
+  /* Tables */
+  .clean-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .clean-table th {
+    background: #172a54;
+    color: var(--cyan);
+    text-align: left;
+    padding: 9px 12px;
+    font-weight: 800;
+    border-bottom: 2px solid rgba(34, 211, 238, 0.45);
+  }
+  .clean-table td {
+    padding: 8.5px 12px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    color: var(--text-muted);
+    line-height: 1.32;
+  }
+  .clean-table tr.highlight-row td {
+    background: rgba(52, 211, 153, 0.14);
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  /* References */
+  .ref-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 26px; flex: 1; }
+  .ref-item {
+    font-size: 10.6px;
+    line-height: 1.35;
+    color: var(--text-muted);
+    padding-left: 15px;
+    text-indent: -15px;
+    margin-bottom: 5px;
+    word-break: break-word;
+  }
+  .ref-item strong { color: #fff; }
+
+  /* Drawers & Modals */
+  .drawer {
+    position: fixed; right: 16px; bottom: 16px; width: 440px; max-height: 360px;
+    background: rgba(9, 17, 36, 0.98); border: 1px solid var(--cyan);
+    border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+    z-index: 1200; display: none; flex-direction: column; overflow: hidden;
+  }
+  .drawer.open { display: flex; }
+  .drawer-head {
+    padding: 10px 14px; background: #162447;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; font-weight: 700; color: var(--cyan);
+  }
+  .drawer-body { padding: 14px; font-size: 13.5px; line-height: 1.55; color: var(--text-main); overflow-y: auto; }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(3, 7, 18, 0.88);
+    z-index: 1500; display: none; align-items: center; justify-content: center; padding: 28px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-card {
+    background: #0d1834; border: 1px solid var(--cyan); border-radius: 16px;
+    max-width: 920px; width: 100%; max-height: 85vh;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 28px 80px rgba(0,0,0,0.85);
+  }
+  .modal-head {
+    padding: 15px 20px; background: #162447;
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .modal-body { padding: 18px 20px; overflow-y: auto; }
+  .overview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .ov-item {
+    background: #162447; border: 1px solid var(--border-subtle);
+    border-radius: 10px; padding: 11px; cursor: pointer;
+  }
+  .ov-item:hover, .ov-item.current { border-color: var(--cyan); background: #1e3366; }
+  .ov-num { font-size: 11px; color: var(--cyan); font-weight: 800; margin-bottom: 3px; }
+  .ov-title { font-size: 13px; font-weight: 700; color: #fff; }
+  .qa-item { background: #162447; border: 1px solid var(--border-subtle); border-radius: 12px; padding: 13px 16px; margin-bottom: 10px; }
+  .qa-q { font-size: 14.5px; font-weight: 700; color: var(--amber); margin-bottom: 5px; }
+  .qa-a { font-size: 13.5px; line-height: 1.48; color: var(--text-muted); }
+
+  /* Export Progress Toast */
+  .export-overlay {
+    position: fixed; inset: 0; background: rgba(3, 7, 18, 0.9);
+    z-index: 2000; display: none; align-items: center; justify-content: center;
+  }
+  .export-overlay.open { display: flex; }
+  .export-box {
+    background: #111c38; border: 1px solid var(--cyan);
+    border-radius: 16px; padding: 26px 34px; text-align: center; width: 390px;
+  }
+  .progress-track { height: 10px; background: #070e1f; border-radius: 999px; overflow: hidden; margin: 14px 0 8px; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--mint)); transition: width 0.2s; }
+
+  .capture-host { position: fixed; left: -99999px; top: 0; width: 1280px; height: 720px; overflow: hidden; z-index: -1; }
+
+  /* Print / Vector PDF Mode */
+  @page { size: 13.333in 7.5in; margin: 0; }
+  @media print {
+    html, body {
+      width: 13.333in; height: auto; background: #070e1f !important;
+      overflow: visible !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .hud-bar, .drawer, .modal-overlay, .export-overlay, .no-print { display: none !important; }
+    .stage-viewport { position: static !important; display: block !important; background: none !important; overflow: visible !important; }
+    .stage-scaler { width: auto !important; height: auto !important; transform: none !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
+    .slide {
+      position: relative !important;
+      display: flex !important;
+      opacity: 1 !important;
+      transform: none !important;
+      width: 13.333in !important; height: 7.5in !important;
+      page-break-after: always !important; break-after: page !important;
+      overflow: hidden !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .slide .k-anim { opacity: 1 !important; transform: none !important; }
+    #coverParticlesCanvas, #conflictPulseCanvas, #loopFlowCanvas, #irisLiveCanvas { display: none !important; }
+    .slide:last-child { page-break-after: auto !important; break-after: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== TOP HUD BAR ==================== -->
+<header class="hud-bar no-print">
+  <div class="hud-group">
+    <span class="hud-brand">TXST RES 3399</span>
+    <button class="hud-btn" id="btnPrev">◀ Prev</button>
+    <span class="hud-counter" id="slideCounter">01 / 15</span>
+    <button class="hud-btn" id="btnNext">Next ▶</button>
+    <button class="hud-btn" id="btnGrid">⊞ Slides</button>
+  </div>
+  <div class="hud-group">
+    <div class="hud-timer" id="paceTimer" title="Click to Start/Pause 7:00 Timer (Shortcut: T)">⏱ 00:00 / 07:00</div>
+    <button class="hud-btn" id="btnResetTimer" title="Reset Timer">↺</button>
+    <button class="hud-btn" id="btnNotes" title="Toggle Script (N)">📝 Script</button>
+    <button class="hud-btn" id="btnQA" title="Q&A Prep (Q)">💬 Q&amp;A</button>
+  </div>
+  <div class="hud-group">
+    <button class="hud-btn primary" id="btnExportPPTX">⬇ Convert to .PPTX</button>
+    <button class="hud-btn accent-coral" id="btnExportPDF">⬇ Convert to .PDF</button>
+    <button class="hud-btn" id="btnPrintPDF">🖨 Print PDF</button>
+  </div>
+</header>
+
+<!-- ==================== PRESENTATION STAGE ==================== -->
+<main class="stage-viewport">
+  <div class="stage-scaler" id="stageScaler">
+
+    <!-- ==================== SLIDE 1: HERO COVER ==================== -->
+    <section class="slide active" data-slide="1" data-title="Cover: Stop VR Sickness. Keep Surgical Vision.">
+      <div class="hero-bg"><img data-media="hero" alt="VR Surgeon" /></div>
+      <div class="hero-scrim"></div>
+      <canvas id="coverParticlesCanvas" width="1280" height="720" style="position:absolute; inset:0; z-index:2; pointer-events:none;"></canvas>
+      <div class="hero-content">
+        <div class="section-pill k-anim d1" style="width:fit-content; margin-bottom:18px;">RES 3399 PROPOSAL • TEXAS STATE UNIVERSITY</div>
+        <h1 class="hero-title k-anim d2">Stop VR Sickness.<br/><span class="hl-cyan">Keep Surgical Vision.</span></h1>
+        <p class="hero-sub k-anim d3">
+          <strong style="color:#fff;">Closed-Loop Bio-Adaptive Rest Frames:</strong> Real-time 90 Hz eye tracking protects the stomach without blinding the surgeon’s hands.
+        </p>
+        <div class="hero-meta k-anim d4">
+          <div><strong style="color:#fff;">Tamjid Islam Bornil</strong> • Dept. of Computer Science</div>
+          <div><strong style="color:#fff;">Mentor:</strong> Dr. Isayas Berhe Adhanom (Director, XPI Lab)</div>
+          <div style="color:var(--mint); font-weight:700; margin-top:2px;">RES 3399 (Fall 2026) → RES 4399 (Spring 2027)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2: SENSORY CONFLICT ==================== -->
+    <section class="slide" data-slide="2" data-title="Opening: The Brain Mismatch">
+      <div class="ambient-orb orb-1"></div>
+      <div class="slide-header">
+        <span class="section-pill coral">01 • Opening &amp; Background</span>
+        <span class="slide-num-badge">02 / 15</span>
+      </div>
+      <div class="slide-body">
+        <h2 class="slide-title k-anim d1">Why Does Virtual Surgery Make Trainees Sick?</h2>
+        <div class="grid-2-vis-right">
+          <div style="display:flex; flex-direction:column; gap:14px; justify-content:center;">
+            <div class="card mint-b k-anim d2">
+              <div class="k-big-num hl-mint">1. VR Works</div>
+              <div class="k-sub">Trains real operating-room skill safely before touching patients.</div>
+              <span class="cite-tag">(Seymour et al., 2002)</span>
+            </div>
+            <div class="card coral-b k-anim d3">
+              <div class="k-big-num hl-coral">2. Brain Clash</div>
+              <div class="k-sub"><strong>Eyes:</strong> "Flying fast!" vs. <strong>Inner Ear:</strong> "Sitting still!"</div>
+              <span class="cite-tag">(Reason &amp; Brand, 1975; Kim et al., 2021; Palmisano et al., 2020)</span>
+            </div>
+            <div class="card amber-b k-anim d4">
+              <div class="k-big-num hl-amber">3. Early Quit</div>
+              <div class="k-sub">Nausea, sweating &amp; eyestrain force trainees out early.</div>
+              <span class="cite-tag">(LaViola, 2000; Rebenitsch &amp; Owen, 2016; Saredakis et al., 2020)</span>
+            </div>
+          </div>
+          <div class="vis-frame tilt-card k-anim d3" style="height:100%;">
+            <img data-media="conflict" alt="Eyes vs Inner Ear Sensory Conflict" />
+            <canvas id="conflictPulseCanvas" width="700" height="520" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none;"></canvas>
+            <div class="vis-caption">
+              <span><strong class="hl-cyan">VR Eyes</strong> (Fast Motion) ⚡ <strong class="hl-amber">Inner Ear</strong> (Zero Motion) = <strong class="hl-coral">Cybersickness</strong></span>
+              <button class="pill-btn no-print" style="padding:4px 10px; font-size:11.5px;" onclick="triggerClashSpike()">⚡ Pulse Clash</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Sensory Rearrangement (Reason &amp; Brand, 1975) &amp; Postural Instability (Riccio &amp; Stoffregen, 1991; Arcioni et al., 2019)</span>
+        <span>Tamjid Islam Bornil • TXST RES 3399</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3: RESEARCH GAP + WIPE SLIDER ==================== -->
+    <section class="slide" data-slide="3" data-title="The Gap: Drag to Compare Fixes">
+      <div class="ambient-orb orb-2"></div>
+      <div class="slide-header">
+        <span class="section-pill coral">01 • Background &amp; Gap</span>
+        <span class="slide-num-badge">03 / 15</span>
+      </div>
+      <div class="slide-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; flex-wrap:wrap;">
+          <h2 class="slide-title k-anim d1" style="margin:0;">Current Fixes <span class="hl-coral">Blind the Surgeon</span></h2>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button class="pill-btn" id="wipeBtnOld" onclick="setWipePreset(0.88, this)" style="padding:5px 10px; font-size:11.5px;">◀ Old: Fixed Tunnel</button>
+            <button class="pill-btn active" id="wipeBtnSplit" onclick="setWipePreset(0.50, this)" style="padding:5px 10px; font-size:11.5px;">↔ Split Compare</button>
+            <button class="pill-btn active-mint" id="wipeBtnNew" onclick="setWipePreset(0.12, this)" style="padding:5px 10px; font-size:11.5px; border-color:rgba(52,211,153,0.45);">Bio-Adaptive ★</button>
+          </div>
+        </div>
+        <div class="grid-2-vis-left">
+          <div class="wipe-container k-anim d2" id="wipeBox">
+            <canvas id="wipeCanvas" width="720" height="500" style="width:100%; height:100%; display:block;"></canvas>
+            <div class="wipe-handle" id="wipeHandle" style="left:50%;"><div class="wipe-knob">↔</div></div>
+            <div style="position:absolute; top:10px; left:12px; background:rgba(7,14,31,0.86); border:1px solid rgba(251,113,133,0.5); border-radius:8px; padding:4px 10px; font-size:11px; font-weight:800; color:#fb7185; pointer-events:none; z-index:4;">FIXED TUNNEL (v &gt; 0.5 m/s)</div>
+            <div style="position:absolute; top:10px; right:12px; background:rgba(7,14,31,0.86); border:1px solid rgba(52,211,153,0.55); border-radius:8px; padding:4px 10px; font-size:11px; font-weight:800; color:#34d399; pointer-events:none; z-index:4;">BIO-ADAPTIVE • σ(RTDI) CLEAR</div>
+            <div class="vis-caption" style="z-index:7;">
+              <span class="hl-coral">◀ Old: Fixed Tunnel (v &gt; 0.5 m/s) Hides Organ</span>
+              <span class="hl-mint">New: Bio-Adaptive Keeps Tools Clear ▶</span>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:12px; justify-content:center;">
+            <div class="card coral-b interactive k-anim d2" onclick="showGapModal(0)">
+              <div class="k-heading hl-coral">1. Blind Speed Switches</div>
+              <div class="k-sub">Snaps on at fixed speed—ignores human tolerance &amp; fatigue.</div>
+              <span class="cite-tag">(Fernandes &amp; Feiner, 2016; Kourtesis et al., 2024; Nie et al., 2025)</span>
+            </div>
+            <div class="card amber-b interactive k-anim d3" onclick="showGapModal(1)">
+              <div class="k-heading hl-amber">2. Peripheral Blind Spots</div>
+              <div class="k-sub">Blocks outer instruments, organs &amp; vital monitors.</div>
+              <span class="cite-tag">(Adhanom et al., 2020a; Cao et al., 2021; Gallagher et al., 2005)</span>
+            </div>
+            <div class="card cyan-b interactive k-anim d4" onclick="showGapModal(2)">
+              <div class="k-heading hl-cyan">3. Eye AI Stuck Offline</div>
+              <div class="k-sub">Prior bio-ML predicts late—never drives live VR shaders.</div>
+              <span class="cite-tag">(Islam et al., 2020; Padmanaban et al., 2018)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Also compared: Static/Granulated Rest Frames (Prothero et al., 1999; Lin et al., 2002; Ferdous et al., 2021; Cao et al., 2021)</span>
+        <span>Tamjid Islam Bornil • TXST RES 3399</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4: PURPOSE, RQs & HYPOTHESES ==================== -->
+    <section class="slide" data-slide="4" data-title="Purpose, RQs & 3 Hypotheses">
+      <div class="ambient-orb orb-1"></div>
+      <div class="slide-header">
+        <span class="section-pill">02 • Purpose &amp; Hypotheses</span>
+        <span class="slide-num-badge">04 / 15</span>
+      </div>
+      <div class="slide-body">
+        <h2 class="slide-title k-anim d1">Our Solution: <span class="hl-cyan">Live Eyes Control the Window</span></h2>
+        <div class="grid-2-vis-right">
+          <div class="vis-frame tilt-card k-anim d2" style="height:100%;">
+            <img data-media="loop" alt="Closed-loop eye to chip to VR visor to surgical hands cycle" />
+            <canvas id="loopFlowCanvas" width="460" height="500" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none;"></canvas>
+            <div class="vis-caption">
+              <span>90 Hz Eyes → RTDI → Smooth Halo → Steady Hands</span>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:12px; justify-content:space-between;">
+            <div class="card cyan-b k-anim d2" style="padding:14px 18px;">
+              <div class="k-heading hl-cyan">Purpose &amp; Research Questions</div>
+              <div class="k-sub">Build a closed-loop Unity rest frame <span class="cite-tag">(Nie et al., 2025; Adhanom et al., 2020b; Rahman &amp; Adhanom, 2026)</span>:</div>
+              <div class="k-sub" style="margin-top:6px;"><strong style="color:#fff;">RQ1:</strong> Can 90 Hz eye metrics stop sickness <em>without</em> hurting precision?</div>
+              <div class="k-sub"><strong style="color:#fff;">RQ2:</strong> Does our eye index warn <em>before</em> nausea hits?</div>
+            </div>
+            <div class="grid-3 k-anim d3" style="flex:1;">
+              <div class="card mint-b" style="justify-content:space-between; text-align:center; padding:18px 12px;">
+                <span class="section-pill mint" style="margin:0 auto; font-size:10.5px;">COMFORT GOAL</span>
+                <div>
+                  <div class="k-big-num hl-mint" style="font-size:38px;">H1</div>
+                  <div class="k-heading" style="font-size:16px; margin-top:4px;">Less Sickness</div>
+                </div>
+                <div class="k-sub" style="font-size:13px;">Matches fixed mask comfort (SSQ &amp; FMS).</div>
+              </div>
+              <div class="card cyan-b" style="justify-content:space-between; text-align:center; padding:18px 12px;">
+                <span class="section-pill" style="margin:0 auto; font-size:10.5px;">EQUIVALENCE BOUND</span>
+                <div>
+                  <div class="k-big-num hl-cyan" style="font-size:36px;">±1 mm</div>
+                  <div class="k-heading" style="font-size:16px; margin-top:4px;">H2: Full Skill</div>
+                </div>
+                <div class="k-sub" style="font-size:13px;">Zero loss in hand accuracy or 3D recall.</div>
+              </div>
+              <div class="card amber-b" style="justify-content:space-between; text-align:center; padding:18px 12px;">
+                <span class="section-pill amber" style="margin:0 auto; font-size:10.5px;">LEAD HORIZON</span>
+                <div>
+                  <div class="k-big-num hl-amber" style="font-size:36px;">≥ 45s</div>
+                  <div class="k-heading" style="font-size:16px; margin-top:4px;">H3: Early Alert</div>
+                </div>
+                <div class="k-sub" style="font-size:13px;">RTDI ≥ 0.65 warns before FMS ≥ 4.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>RTDI = Real-Time Discomfort Index [0, 1] • SSQ = Simulator Sickness Questionnaire • FMS = Fast Motion Sickness</span>
+        <span>Tamjid Islam Bornil • TXST RES 3399</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5: LIVE 60FPS VIDEO SIMULATOR ==================== -->
+    <section class="slide" data-slide="5" data-title="Live 60fps Interactive Video Demo">
+      <div class="slide-header">
+        <span class="section-pill mint">03 • Live Interactive Video Simulation</span>
+        <span class="slide-num-badge">05 / 15</span>
+      </div>
+      <div class="slide-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; flex-wrap:wrap;">
+          <h2 class="slide-title k-anim d1" style="margin:0; font-size:32px;">Experience It Live: <span class="hl-mint">Smart Halo vs. Blind Tunnel</span></h2>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button class="pill-btn" id="simModeA" onclick="setSimMode('A')">1. Unrestricted</button>
+            <button class="pill-btn" id="simModeB" onclick="setSimMode('B')">2. Fixed Tunnel</button>
+            <button class="pill-btn active-mint" id="simModeC" onclick="setSimMode('C')">3. Bio-Adaptive ★</button>
+          </div>
+        </div>
+        <div style="flex:1; min-height:0; position:relative; border-radius:16px; border:1px solid rgba(34,211,238,0.45); overflow:hidden; background:#050b18;">
+          <canvas id="simCanvas" width="1192" height="505" style="width:100%; height:100%; display:block;"></canvas>
+          <div class="no-print" style="position:absolute; bottom:12px; right:16px; background:rgba(7,14,31,0.9); border:1px solid rgba(34,211,238,0.4); border-radius:10px; padding:7px 14px; display:flex; align-items:center; gap:12px; font-size:12.5px;">
+            <span>Eye Strain (RTDI): <strong id="simRtdiLabel" class="hl-cyan">0.72</strong></span>
+            <input type="range" id="simRtdiSlider" min="0" max="100" value="72" style="width:120px; accent-color:var(--cyan);" />
+            <button class="pill-btn" id="simAutoBtn" onclick="toggleSimAuto()" style="padding:4px 9px; font-size:11.5px;">▶ LIVE LOOP</button>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-top:10px; gap:12px;">
+          <div style="background:#121f3f; border:1px solid rgba(251,113,133,0.45); border-radius:9px; padding:7px 12px; font-size:12.5px;"><strong class="hl-coral">Control:</strong> Fast edge flow → nausea</div>
+          <div style="background:#121f3f; border:1px solid rgba(251,191,36,0.45); border-radius:9px; padding:7px 12px; font-size:12.5px;"><strong class="hl-amber">Fixed (v &gt; 0.5 m/s):</strong> Hides vitals &amp; organ!</div>
+          <div style="background:#121f3f; border:1px solid rgba(52,211,153,0.55); border-radius:9px; padding:7px 12px; font-size:12.5px;"><strong class="hl-mint">Bio-Adaptive σ(RTDI):</strong> Gentle edge stabilization</div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Real-time 60fps simulation: Sinusoidal endoscope (0.0–0.8 m/s) + bimanual peg-transfer + HLSL sigmoid aperture</span>
+        <span>Tamjid Islam Bornil • TXST RES 3399</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 6: 90 HZ EYE SIGNALS ==================== -->
+    <section class="slide" data-slide="6" data-title="Methods: 3 Eye Signals at 90 Hz">
+      <div class="ambient-orb orb-1"></div>
+      <div class="slide-header">
+        <span class="section-pill">03 • Methods: Live Eye Signals</span>
+        <span class="slide-num-badge">06 / 15</span>
+      </div>
+      <div class="slide-body">
+        <h2 class="slide-title k-anim d1">Your Eyes Warn Us <span class="hl-cyan">90 Times Every Second</span></h2>
+        <div class="grid-2-vis-left">
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="vis-frame tilt-card k-anim d2" style="height:265px;">
+              <img data-media="eye" alt="90 Hz Eye Tracker Iris" />
+              <canvas id="irisLiveCanvas" width="700" height="265" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none;"></canvas>
+              <div class="vis-caption">
+                <span>HTC Vive Focus 3 Eye / Meta Quest Pro</span>
+                <span class="hl-mint">&lt; 1.0° accuracy @ 90 Hz (Adhanom et al., 2020b)</span>
+              </div>
+            </div>
+            <div class="card k-anim d3" style="flex:1; padding:10px 14px;">
+              <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:800; color:var(--cyan); margin-bottom:4px;">
+                <span>▶ LIVE 90 Hz OCULAR STREAM (3-Sec Window)</span>
+                <span class="hl-mint">RTDI(t) ∈ [0.0, 1.0]</span>
+              </div>
+              <canvas id="eyeWaveCanvas" width="660" height="160" style="width:100%; height:160px; display:block; border-radius:8px; background:#070e1f;"></canvas>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:12px; justify-content:space-between;">
+            <div class="card cyan-b k-anim d2">
+              <div class="k-heading hl-cyan">1. "Pupil Wobble" (PUI)</div>
+              <div class="k-sub">Involuntary pupil tremor under stress—virtual lamp glare subtracted.</div>
+              <span class="cite-tag">(Lüdtke et al., 1998; Dennison et al., 2016)</span>
+            </div>
+            <div class="card mint-b k-anim d3">
+              <div class="k-heading hl-mint">2. "Gaze Wander" (BCEA)</div>
+              <div class="k-sub">Eye focus drifts over a wider oval as motion conflict grows.</div>
+              <span class="cite-tag">(Chang et al., 2021; Lopes et al., 2020)</span>
+            </div>
+            <div class="card amber-b k-anim d4">
+              <div class="k-heading hl-amber">3. "Rapid Eye Jumps" (&gt;300°/s)</div>
+              <div class="k-sub">Saccade speed shifts—faster than 10–30s sweat or heart-rate lag!</div>
+              <span class="cite-tag">(Chang et al., 2020; Souchet et al., 2022; Rahman &amp; Adhanom, 2026)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Why Eye Tracking? Skin conductance (EDA) &amp; heart rate (ECG) lag symptoms 10–30s; EEG has head-motion noise (Padmanaban et al., 2018)</span>
+        <span>Tamjid Islam Bornil • TXST RES 3399</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 7: 3-MODULE PIPELINE & FLS HOTSPOTS ==================== -->
+    <section class="slide" data-slide="7" data-title="Methods: Unity Pipeline & FLS Task">
+      <div class="ambient-orb orb-2"></div>
+      <div class="slide-header">
+        <span class="section-pill">03 • Methods: Architecture &amp; Surgical Task</span>
+        <span class="slide-num-badge">07 / 15</span>
+      </div>
+      <div class="slide-body">
+        <h2 class="slide-title k-anim d1">3-Module Unity Engine &amp; <span class="hl-amber">Surgical Benchmark</span></h2>
+        <div class="grid-2-vis-right">
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <canvas id="pipelineFlowCanvas" width="460" height="445" style="width:100%; height:445px; display:block; border-radius:16px; border:1px solid rgba(34,211,238,0.35); background:#0d1936;"></canvas>
+            <div style="font-size:12px; color:var(--text-muted); text-align:center;">
+              Extends Peripheral Teleportation <span class="cite-tag">(Nie et al., 2025)</span> + FLS <span class="cite-tag">(Fried et al., 2004; Seymour et al., 2002)</span>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="vis-frame tilt-card k-anim d2" style="flex:1;">
+              <img data-media="fls" alt="3D FLS Bimanual Peg Transfer Task" />
+              <div class="hotspot-pin" style="top:14%; left:16%;" onclick="setFlSInfo(0)">1</div>
+              <div class="hotspot-pin" style="top:45%; left:50%;" onclick="setFlSInfo(1)">2</div>
+              <div class="hotspot-pin" style="top:80%; left:84%;" onclick="setFlSInfo(2)">3</div>
+              <div class="vis-caption" id="flsHotspotBox">
+                <span><strong class="hl-amber">FLS Task:</strong> 1. 4 Landmarks • 2. 6 Rings × 12 Pegs • 3. Moving Scope</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Adapted from Proposal Fig. 1 • OpenXR / Vive Wave SDK • GazeMetrics latency &amp; accuracy verified (Adhanom et al., 2020b)</span>
+        <span>Tamjid Islam Bornil • TXST RES 3399</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 8: CONTROLLED STUDY N=36 ==================== -->
+    <section class="slide" data-slide="8" data-title="Methods: Study Design & Safety (N=36)">
+      <div class="ambient-orb orb-1"></div>
+      <div class="slide-header">
+        <span class="section-pill">03 • Methods: Study Design</span>
+        <span class="slide-num-badge">08 / 15</span>
+      </div>
+      <div class="slide-body">
+        <h2 class="slide-title k-anim d1">Fair, Counterbalanced &amp; <span class="hl-mint">Safety-First Study</span></h2>
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:14px;" class="k-anim d2">
+          <div class="card cyan-b" style="text-align:center; padding:12px;">
+            <div class="k-big-num hl-cyan">N = 36</div>
+            <div class="k-sub" style="font-size:13px;">Adults 18–45 (G*Power: 30)</div>
+          </div>
+          <div class="card mint-b" style="text-align:center; padding:12px;">
+            <div class="k-big-num hl-mint">3 × 6m</div>
+            <div class="k-sub" style="font-size:13px;">Everyone tests all 3 modes</div>
+          </div>
+          <div class="card amber-b" style="text-align:center; padding:12px;">
+            <div class="k-big-num hl-amber">15 min</div>
+            <div class="k-sub" style="font-size:13px;">Rest washout (FMS ≤ 1)</div>
+          </div>
+          <div class="card coral-b" style="text-align:center; padding:12px;">
+            <div class="k-big-num hl-coral">FMS ≥ 10</div>
+            <div class="k-sub" style="font-size:13px;">Instant TXST IRB stop</div>
+          </div>
+        </div>
+        <div class="grid-2" style="gap:20px;">
+          <div class="card k-anim d3">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <div class="k-heading" style="margin:0;">3 × 3 Latin Square Order</div>
+              <div style="display:flex; gap:5px;" class="no-print">
+                <button class="pill-btn active" style="padding:4px 9px; font-size:11.5px;" onclick="highlightLatin(0,this)">Grp 1</button>
+                <button class="pill-btn" style="padding:4px 9px; font-size:11.5px;" onclick="highlightLatin(1,this)">Grp 2</button>
+                <button class="pill-btn" style="padding:4px 9px; font-size:11.5px;" onclick="highlightLatin(2,this)">Grp 3</button>
+              </div>
+            </div>
+            <table class="clean-table" id="latinTable">
+              <thead><tr><th style="white-space:nowrap;">Group</th><th>Block 1</th><th>Rest</th><th>Block 2</th><th>Rest</th><th style="white-space:nowrap;">Block 3</th></tr></thead>
+              <tbody>
+                <tr class="highlight-row"><td style="white-space:nowrap;">1 (n=12)</td><td style="white-space:nowrap;">A: Control</td><td>15m</td><td style="white-space:nowrap;">B: Fixed</td><td>15m</td><td style="white-space:nowrap;">C: Bio-Adaptive</td></tr>
+                <tr><td style="white-space:nowrap;">2 (n=12)</td><td style="white-space:nowrap;">B: Fixed</td><td>15m</td><td style="white-space:nowrap;">C: Bio-Adaptive</td><td>15m</td><td style="white-space:nowrap;">A: Control</td></tr>
+                <tr><td style="white-space:nowrap;">3 (n=12)</td><td style="white-space:nowrap;">C: Bio-Adaptive</td><td>15m</td><td style="white-space:nowrap;">A: Control</td><td>15m</td><td style="white-space:nowrap;">B: Fixed</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card mint-b k-anim d4" style="justify-content:space-between;">
+            <div class="k-heading hl-mint">Live Animated Session Timeline (~75 Min)</div>
+            <canvas id="sessionFlowCanvas" width="520" height="175" style="width:100%; height:175px; display:block; border-radius:10px; background:#070e1f;"></canvas>
+            <div class="k-sub" style="font-size:13px;">
+              • <strong>SSQ</strong> pre/post <span class="cite-tag">(Kennedy et al., 1993)</span> • <strong>Verbal FMS (0–20)</strong> every 60s <span class="cite-tag">(Keshavarz &amp; Hecht, 2011)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>TXST IRB Expedited Review • Contacts allowed (thick glasses excluded for IR cameras) • Fixed B: v &gt; 0.5 m/s, 55° (Nie et al., 2025)</span>
+        <span>Tamjid Islam Bornil • TXST RES 3399</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 9: PLANNED DATA ANALYSIS ==================== -->
+    <section class="slide" data-slide="9" data-title="Planned Analysis: Sub-Millimeter Proof">
+      <div class="ambient-orb orb-2"></div>
+      <div class="slide-header">
+        <span class="section-pill amber">04 • Planned Data Analysis</span>
+        <span class="slide-num-badge">09 / 15</span>
+      </div>
+      <div class="slide-body">
+        <h2 class="slide-title k-anim d1">Proving <span class="hl-mint">±1.0 mm Precision</span> &amp; <span class="hl-amber">45s Lead Time</span></h2>
+        <div class="grid-2-vis-right">
+          <div class="vis-frame tilt-card k-anim d2" style="height:100%;">
+            <img data-media="precision" alt="Sub-millimeter surgical precision bullseye" />
+            <div class="vis-caption">
+              <span><strong class="hl-mint">TOST Equivalence (±1.0 mm):</strong> Proves skill stays tied!</span>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:9px; justify-content:center;" class="k-anim d3">
+            <table class="clean-table" style="background:#121f3f; border-radius:12px; overflow:hidden;">
+              <thead><tr><th>Goal</th><th>Metric</th><th>Test (Python / R, α = 0.05)</th></tr></thead>
+              <tbody>
+                <tr><td><strong class="hl-mint">Comfort (H1)</strong></td><td>Pre/Post SSQ</td><td>Friedman + Wilcoxon</td></tr>
+                <tr><td><strong class="hl-mint">Sickness Slope (H1)</strong></td><td>FMS every 60s</td><td>Linear Mixed-Effects (LMM)</td></tr>
+                <tr class="highlight-row"><td><strong class="hl-cyan">Skill Tie (H2)</strong></td><td>Tool Error (mm)</td><td>RM-ANOVA + <strong>TOST (±1.0 mm)</strong></td></tr>
+                <tr><td><strong class="hl-cyan">Steadiness (H2)</strong></td><td>8–12 Hz Tremor</td><td>RM-ANOVA + Bonferroni/FDR</td></tr>
+                <tr><td><strong class="hl-amber">Early Alert (H2/H3)</strong></td><td>3D Recall &amp; Lag</td><td>Cross-Correlation &amp; ROC-AUC</td></tr>
+              </tbody>
+            </table>
+            <div class="card cyan-b" style="padding:11px 14px;">
+              <div class="k-sub" style="font-size:13.5px;"><strong class="hl-cyan">Why TOST?</strong> Regular tests only look for differences; <strong>TOST proves</strong> Bio-Adaptive ties Control within <strong>±1.0 mm</strong>.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Tools: Python (SciPy, StatsModels, Pingouin) &amp; R • Bonferroni &amp; Benjamini-Hochberg FDR corrections (Proposal Table 2)</span>
+        <span>Tamjid Islam Bornil • TXST RES 3399</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 10: EXPECTED OUTCOMES ==================== -->
+    <section class="slide" data-slide="10" data-title="Expected Outcomes (Anticipated)">
+      <div class="ambient-orb orb-1"></div>
+      <div class="slide-header">
+        <span class="section-pill mint">05 • Expected Outcomes</span>
+        <span class="slide-num-badge">10 / 15</span>
+      </div>
+      <div class="slide-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h2 class="slide-title k-anim d1" style="margin:0;">Anticipated Results: <span class="hl-mint">Comfort + Precision</span></h2>
+          <span class="section-pill amber" style="font-size:11px;">PROPOSED STUDY (NOT YET COLLECTED)</span>
+        </div>
+        <div class="grid-2" style="gap:20px;">
+          <div class="card cyan-b k-anim d2" style="padding:14px 16px; justify-content:space-between;">
+            <div class="k-heading" style="font-size:16.5px; display:flex; justify-content:space-between;">
+              <span>1. Comfort Without Blind Spots</span><span class="cite-tag" style="margin:0;">H1 &amp; H2</span>
+            </div>
+            <canvas id="outcomeBarCanvas" width="540" height="335" style="width:100%; height:335px; display:block; border-radius:10px;"></canvas>
+            <div style="background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.38); border-radius:9px; padding:8px 12px; font-size:12.5px; color:var(--text-muted);">
+              <strong class="hl-mint">Expected Gain:</strong> Matches Fixed Tunnel comfort while keeping Control precision (±1.0 mm) &amp; 3D recall.
+            </div>
+          </div>
+          <div class="card amber-b k-anim d3" style="padding:14px 16px; justify-content:space-between;">
+            <div class="k-heading" style="font-size:16.5px; display:flex; justify-content:space-between;">
+              <span>2. ≥ 45-Second Early Warning Lead</span><span class="cite-tag" style="margin:0;">H3 (RQ2)</span>
+            </div>
+            <canvas id="leadTimeCanvas" width="540" height="335" style="width:100%; height:335px; display:block; border-radius:10px;"></canvas>
+            <div style="background:rgba(34,211,238,0.1); border:1px solid rgba(34,211,238,0.38); border-radius:9px; padding:8px 12px; font-size:12.5px; color:var(--text-muted);">
+              <strong class="hl-cyan">Proactive Shield:</strong> 90 Hz eye strain crosses <strong style="color:#fff;">RTDI ≥ 0.65</strong> at least 45s ahead of verbal nausea.
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Anticipated trajectories for Spring 2027 (N = 36) • Live animated growth on slide entry</span>
+        <span>Tamjid Islam Bornil • TXST RES 3399</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 11: SIGNIFICANCE & SAFEGUARDS ==================== -->
+    <section class="slide" data-slide="11" data-title="Significance & Future XR Impact">
+      <div class="ambient-orb orb-2"></div>
+      <div class="slide-header">
+        <span class="section-pill mint">05 • Significance &amp; Safeguards</span>
+        <span class="slide-num-badge">11 / 15</span>
+      </div>
+      <div class="slide-body">
+        <h2 class="slide-title k-anim d1">Beyond One Demo: <span class="hl-cyan">A Blueprint for All XR</span></h2>
+        <div class="grid-2-vis-left">
+          <div class="vis-frame tilt-card k-anim d2" style="height:100%;">
+            <img data-media="future" alt="Robotic telesurgery, endoscopy, and flight simulation XR portals" />
+            <div class="vis-caption">
+              <span>Robotic Telesurgery &nbsp;•&nbsp; Endoscopy &nbsp;•&nbsp; Flight Simulation</span>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:12px; justify-content:space-between;">
+            <div class="card mint-b k-anim d2" style="padding:15px 18px;">
+              <div class="k-heading hl-mint">Safer Medical Training &amp; Open Code</div>
+              <div class="k-sub">Drop-in MIT Unity/HLSL shader + 90 Hz public dataset for surgical &amp; spatial XR simulators.</div>
+            </div>
+            <div class="card amber-b k-anim d3" style="flex:1; justify-content:center; padding:16px 18px;">
+              <div class="k-heading hl-amber" style="margin-bottom:8px;">3 Built-In Safeguards</div>
+              <div class="k-sub" style="margin-bottom:7px;">• <strong style="color:#fff;">Lamp Glare:</strong> Frame brightness subtracted live.</div>
+              <div class="k-sub" style="margin-bottom:7px;">• <strong style="color:#fff;">Eye Differences:</strong> 30s personal z-score baseline.</div>
+              <div class="k-sub">• <strong style="color:#fff;">Carryover:</strong> Latin Square + 15m rest (FMS ≤ 1).</div>
+            </div>
+            <div class="card cyan-b k-anim d4" style="padding:14px 18px;">
+              <div class="k-heading hl-cyan" style="font-size:15.5px;">Publication &amp; Venue Roadmap</div>
+              <div class="k-sub" style="font-size:13px;">TXST URC (Apr 2027) • IEEE VR / IEEE TVCG / ACM ETRA</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Dissemination: TXST URC (Apr 2027) • IEEE VR 2028 / TVCG / ACM ETRA • Open-Source MIT GitHub Release</span>
+        <span>Tamjid Islam Bornil • TXST RES 3399</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 12: TIMELINE ==================== -->
+    <section class="slide" data-slide="12" data-title="Proposed Timeline: Spring 2027">
+      <div class="ambient-orb orb-1"></div>
+      <div class="slide-header">
+        <span class="section-pill">06 • Proposed Timeline</span>
+        <span class="slide-num-badge">12 / 15</span>
+      </div>
+      <div class="slide-body">
+        <h2 class="slide-title k-anim d1">15-Week Execution Roadmap <span class="hl-cyan">(Spring 2027)</span></h2>
+        <div style="display:grid; grid-template-columns:repeat(7,1fr); gap:10px; margin-bottom:16px;" class="k-anim d2">
+          <div class="card" style="padding:12px 10px; border-color:var(--violet);"><div style="font-size:11px; font-weight:800; color:var(--violet);">DEC–JAN</div><div class="k-heading" style="font-size:14px; margin:4px 0;">IRB &amp; Prep</div><div class="k-sub" style="font-size:12px;">TXST IRB &amp; scripts</div></div>
+          <div class="card cyan-b" style="padding:12px 10px;"><div style="font-size:11px; font-weight:800; color:var(--cyan);">WKS 1–3</div><div class="k-heading" style="font-size:14px; margin:4px 0;">90 Hz Shader</div><div class="k-sub" style="font-size:12px;">RTDI + GazeMetrics</div></div>
+          <div class="card cyan-b" style="padding:12px 10px;"><div style="font-size:11px; font-weight:800; color:var(--cyan);">WKS 4–5</div><div class="k-heading" style="font-size:14px; margin:4px 0;">FLS &amp; Pilot</div><div class="k-sub" style="font-size:12px;">N=5 sigmoid tuning</div></div>
+          <div class="card mint-b" style="padding:12px 10px;"><div style="font-size:11px; font-weight:800; color:var(--mint);">WKS 6–9</div><div class="k-heading" style="font-size:14px; margin:4px 0;">N = 36 Study</div><div class="k-sub" style="font-size:12px;">Controlled VR trials</div></div>
+          <div class="card amber-b" style="padding:12px 10px;"><div style="font-size:11px; font-weight:800; color:var(--amber);">WKS 10–11</div><div class="k-heading" style="font-size:14px; margin:4px 0;">Statistics</div><div class="k-sub" style="font-size:12px;">LMM, TOST &amp; ROC</div></div>
+          <div class="card amber-b" style="padding:12px 10px;"><div style="font-size:11px; font-weight:800; color:var(--amber);">WKS 12–13</div><div class="k-heading" style="font-size:14px; margin:4px 0;">IEEE Paper</div><div class="k-sub" style="font-size:12px;">Plots &amp; manuscript</div></div>
+          <div class="card coral-b" style="padding:12px 10px;"><div style="font-size:11px; font-weight:800; color:var(--coral);">WKS 14–15</div><div class="k-heading" style="font-size:14px; margin:4px 0;">TXST URC</div><div class="k-sub" style="font-size:12px;">Talk &amp; final thesis</div></div>
+        </div>
+        <div class="card k-anim d3" style="flex:1; padding:14px 18px;">
+          <div class="k-heading" style="font-size:15px; margin-bottom:6px;">▶ Live Spring 2027 Execution Runner (Dec 2026 → May 2027)</div>
+          <canvas id="ganttLiveCanvas" width="1140" height="260" style="width:100%; height:260px; display:block;"></canvas>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>RES 3399 (Fall 2026 Proposal) → RES 4399 (Spring 2027 Independent Study Execution)</span>
+        <span>Tamjid Islam Bornil • TXST RES 3399</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 13: CONCLUSION & ACKNOWLEDGMENTS ==================== -->
+    <section class="slide" data-slide="13" data-title="Conclusion & Acknowledgments">
+      <div class="ambient-orb orb-2"></div>
+      <div class="slide-header">
+        <span class="section-pill mint">07 • Conclusion &amp; Acknowledgments</span>
+        <span class="slide-num-badge">13 / 15</span>
+      </div>
+      <div class="slide-body">
+        <h2 class="slide-title k-anim d1">Your Eyes Are VR’s <span class="hl-mint">Smartest Co-Pilot</span></h2>
+        <div class="grid-2-vis-right">
+          <div style="display:flex; flex-direction:column; gap:12px; justify-content:space-between;">
+            <div class="card cyan-b k-anim d2" style="padding:13px 16px;">
+              <div class="k-heading hl-cyan">01. Listen to 90 Hz Eyes</div>
+              <div class="k-sub">Replace blind speed switches with live physiology.</div>
+            </div>
+            <div class="card mint-b k-anim d3" style="padding:13px 16px;">
+              <div class="k-heading hl-mint">02. Zero Peripheral Blind Spots</div>
+              <div class="k-sub">Smooth sigmoid halo keeps tools &amp; organs clear.</div>
+            </div>
+            <div class="card amber-b k-anim d4" style="padding:13px 16px;">
+              <div class="k-heading hl-amber">03. 45-Second Early Shield</div>
+              <div class="k-sub">Catch strain before nausea ever forces a dropout.</div>
+            </div>
+            <div class="card k-anim d5" style="padding:12px 16px;">
+              <div class="k-heading" style="font-size:15px;">Acknowledgments</div>
+              <div class="k-sub" style="font-size:13px;"><strong>Dr. Isayas Berhe Adhanom</strong> (XPI Lab) • <strong>Dr. Jennifer Idema</strong> &amp; RES 3399 • Texas State Univ.</div>
+            </div>
+          </div>
+          <div class="vis-frame k-anim d3" style="height:100%;">
+            <canvas id="finaleCanvas" width="680" height="500" style="width:100%; height:100%; display:block;"></canvas>
+            <div class="vis-caption">
+              <span><strong class="hl-mint">Clear Vision. Steady Stomach.</strong></span>
+              <span class="hl-cyan">Ready for Live Q&amp;A</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Returning to our surgical resident: full VR training sessions with zero nausea and full precision</span>
+        <span>Tamjid Islam Bornil • TXST RES 3399</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 14: REFERENCES (1 OF 2) ==================== -->
+    <section class="slide" data-slide="14" data-title="References (1 of 2: A–K)">
+      <div class="slide-header">
+        <span class="section-pill">08 • References (1 / 2 — APA 7th)</span>
+        <span class="slide-num-badge">14 / 15</span>
+      </div>
+      <div class="slide-body">
+        <h2 class="slide-title" style="font-size:26px; margin-bottom:10px;">Scholarly References (1 of 2)</h2>
+        <div class="ref-cols">
+          <div>
+            <p class="ref-item"><strong>Adhanom, I. B., Griffin, N. N., MacNeilage, P., &amp; Folmer, E. (2020a).</strong> The effect of a foveated field-of-view restrictor on VR sickness. In <em>2020 IEEE Conference on Virtual Reality and 3D User Interfaces (VR)</em> (pp. 645–652). IEEE. https://doi.org/10.1109/VR46266.2020.00087</p>
+            <p class="ref-item"><strong>Adhanom, I. B., Lee, S. C., Folmer, E., &amp; MacNeilage, P. (2020b).</strong> GazeMetrics: An open-source tool for measuring the data quality of HMD-based eye trackers. In <em>Proc. 2020 ACM Symposium on Eye Tracking Research and Applications (ETRA '20)</em> (Article 12, pp. 1–5). ACM. https://doi.org/10.1145/3379156.3391374</p>
+            <p class="ref-item"><strong>Arcioni, B., Palmisano, S., Apthorp, D., &amp; Kim, J. (2019).</strong> Postural stability predicts the likelihood of cybersickness in active HMD-based virtual reality. <em>Displays</em>, 58, 3–11. https://doi.org/10.1016/j.displa.2018.07.001</p>
+            <p class="ref-item"><strong>Cao, Z., Grandi, J., &amp; Kopper, R. (2021).</strong> Granulated rest frames outperform field of view restrictors on visual search performance. <em>Frontiers in Virtual Reality</em>, 2, Article 604889. https://doi.org/10.3389/frvir.2021.604889</p>
+            <p class="ref-item"><strong>Chang, E., Kim, H. T., &amp; Yoo, B. (2020).</strong> Virtual reality sickness: A review of causes and measurements. <em>International Journal of Human–Computer Interaction</em>, 36(17), 1658–1682. https://doi.org/10.1080/10447318.2020.1778351</p>
+            <p class="ref-item"><strong>Chang, E., Kim, H. T., &amp; Yoo, B. (2021).</strong> Predicting cybersickness based on user's gaze behaviors in HMD-based virtual reality. <em>Journal of Computational Design and Engineering</em>, 8(2), 728–739. https://doi.org/10.1093/jcde/qwab010</p>
+            <p class="ref-item"><strong>Dennison, M. S., Wisti, A. Z., &amp; D'Zmura, M. (2016).</strong> Use of physiological signals to predict cybersickness. <em>Displays</em>, 44, 42–52. https://doi.org/10.1016/j.displa.2016.07.002</p>
+            <p class="ref-item"><strong>Ferdous, S. M. S., Chowdhury, T. I., Arafat, I. M., &amp; Quarles, J. (2021).</strong> Static rest frame to improve postural stability in virtual and augmented reality. <em>Frontiers in Virtual Reality</em>, 1, Article 582169. https://doi.org/10.3389/frvir.2020.582169</p>
+          </div>
+          <div>
+            <p class="ref-item"><strong>Fernandes, A. S., &amp; Feiner, S. K. (2016).</strong> Combating VR sickness through subtle dynamic field-of-view modification. In <em>2016 IEEE Symposium on 3D User Interfaces (3DUI)</em> (pp. 201–210). IEEE. https://doi.org/10.1109/3DUI.2016.7460053</p>
+            <p class="ref-item"><strong>Fried, G. M., Feldman, L. S., Vassiliou, M. C., Fraser, S. A., Stanbridge, D., Ghitulescu, G., &amp; Andrew, C. G. (2004).</strong> Proving the value of simulation in laparoscopic surgery. <em>Annals of Surgery</em>, 240(3), 518–528. https://doi.org/10.1097/01.sla.0000136941.46529.56</p>
+            <p class="ref-item"><strong>Gallagher, A. G., Ritter, E. M., Champion, H., Higgins, G., Fried, M. P., Moses, G., Smith, C. D., &amp; Satava, R. M. (2005).</strong> Virtual reality simulation for the operating room: Proficiency-based training as a paradigm shift in surgical skills training. <em>Annals of Surgery</em>, 241(2), 364–372. https://doi.org/10.1097/01.sla.0000151982.85062.80</p>
+            <p class="ref-item"><strong>Islam, R., Lee, Y., Jaloli, M., Muhammad, I., Zhu, D., Rad, P., Huang, Y., &amp; Quarles, J. (2020).</strong> Automatic detection and prediction of cybersickness severity using deep neural networks from user's physiological signals. In <em>2020 IEEE ISMAR</em> (pp. 400–411). IEEE. https://doi.org/10.1109/ISMAR50242.2020.00066</p>
+            <p class="ref-item"><strong>Kennedy, R. S., Lane, N. E., Berbaum, K. S., &amp; Lilienthal, M. G. (1993).</strong> Simulator Sickness Questionnaire: An enhanced method for quantifying simulator sickness. <em>The International Journal of Aviation Psychology</em>, 3(3), 203–220. https://doi.org/10.1207/s15327108ijap0303_3</p>
+            <p class="ref-item"><strong>Keshavarz, B., &amp; Hecht, H. (2011).</strong> Validating an efficient method to quantify motion sickness among viewers of dynamic visual displays: The Fast Motion Sickness Scale (FMS). <em>Human Factors</em>, 53(4), 415–426. https://doi.org/10.1177/0018720811403736</p>
+            <p class="ref-item"><strong>Kim, J., Palmisano, S., Luu, W., &amp; Iwasaki, S. (2021).</strong> Effects of linear visual-vestibular conflict on presence, perceived scene stability and cybersickness in the Oculus Go and Oculus Quest. <em>Frontiers in Virtual Reality</em>, 2, Article 582156. https://doi.org/10.3389/frvir.2021.582156</p>
+            <p class="ref-item"><strong>Kourtesis, P., Papadopoulou, A., &amp; Roussos, P. (2024).</strong> Cybersickness in virtual reality: The role of individual differences, its effects on cognitive functions and motor skills, and intensity differences during and after immersion. <em>Virtual Worlds</em>, 3(1), 62–93. https://doi.org/10.3390/virtualworlds3010004</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>31 Verified APA 7th Sources (Part 1 of 2: Adhanom 2020a – Kourtesis 2024)</span>
+        <span>Tamjid Islam Bornil • TXST RES 3399</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 15: REFERENCES (2 OF 2) & CLOSING ==================== -->
+    <section class="slide" data-slide="15" data-title="References (2 of 2) & Questions">
+      <div class="slide-header">
+        <span class="section-pill">08 • References (2 / 2) &amp; Q&amp;A</span>
+        <span class="slide-num-badge">15 / 15</span>
+      </div>
+      <div class="slide-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h2 class="slide-title" style="font-size:25px; margin:0;">Scholarly References (2 of 2)</h2>
+          <div class="glow-pulse" style="background:linear-gradient(90deg,#0e7490,#065f46); border:1px solid var(--mint); border-radius:10px; padding:7px 16px; font-size:15px; font-weight:800; color:#fff;">
+            🙏 Thank You! — Questions?
+          </div>
+        </div>
+        <div class="ref-cols">
+          <div>
+            <p class="ref-item"><strong>LaViola, J. J., Jr. (2000).</strong> A discussion of cybersickness in virtual environments. <em>ACM SIGCHI Bulletin</em>, 32(1), 47–56. https://doi.org/10.1145/333329.333344</p>
+            <p class="ref-item"><strong>Lin, J. J.-W., Abi-Rached, H., Kim, D.-H., Parker, D. E., &amp; Furness, T. A. (2002).</strong> A "natural" independent visual background reduced simulator sickness. <em>Proc. Human Factors and Ergonomics Society Annual Meeting</em>, 46(26), 2124–2128. https://doi.org/10.1177/154193120204602605</p>
+            <p class="ref-item"><strong>Lopes, P., Tian, N., &amp; Boulic, R. (2020).</strong> Eye thought you were sick! Exploring eye behaviors for cybersickness detection in VR. In <em>Proc. 13th ACM SIGGRAPH Conf. on Motion, Interaction and Games (MIG '20)</em> (Article 3, pp. 1–10). ACM. https://doi.org/10.1145/3424636.3426906</p>
+            <p class="ref-item"><strong>Lüdtke, H., Wilhelm, B., Adler, M., Schaeffel, F., &amp; Wilhelm, H. (1998).</strong> Mathematical procedures in data recording and processing of pupillary fatigue waves. <em>Vision Research</em>, 38(19), 2889–2896. https://doi.org/10.1016/S0042-6989(98)00081-9</p>
+            <p class="ref-item"><strong>Nie, T., Pospick, C. H., Cantory, V., Zhang, D., DeGuzman, J. J., Interrante, V., Adhanom, I. B., &amp; Suma Rosenberg, E. (2025).</strong> Peripheral Teleportation: A rest frame design to mitigate cybersickness during virtual locomotion. <em>IEEE TVCG</em>, 31(5), 2891–2900. https://doi.org/10.1109/TVCG.2025.3549568</p>
+            <p class="ref-item"><strong>Padmanaban, N., Ruban, T., Sitzmann, V., Norcia, A. M., &amp; Wetzstein, G. (2018).</strong> Towards a machine-learning approach for sickness prediction in 360° stereoscopic videos. <em>IEEE TVCG</em>, 24(4), 1594–1603. https://doi.org/10.1109/TVCG.2018.2793560</p>
+            <p class="ref-item"><strong>Palmisano, S., Allison, R. S., &amp; Kim, J. (2020).</strong> Cybersickness in head-mounted displays is caused by differences in the user's virtual and physical head pose. <em>Frontiers in Virtual Reality</em>, 1, Article 587698. https://doi.org/10.3389/frvir.2020.587698</p>
+            <p class="ref-item"><strong>Prothero, J. D., Draper, M. H., Furness, T. A., III, Parker, D. E., &amp; Wells, M. J. (1999).</strong> The use of an independent visual background to reduce simulator side-effects. <em>Aviation, Space, and Environmental Medicine</em>, 70(3), 277–283.</p>
+          </div>
+          <div style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <p class="ref-item"><strong>Rahman, M., &amp; Adhanom, I. B. (2026).</strong> Objective estimation of cybersickness using spatially resolved visual motion metrics. In <em>2026 IEEE VR Abstracts and Workshops (VRW)</em> (pp. 651–658). IEEE. https://doi.org/10.1109/VRW70859.2026.00128</p>
+              <p class="ref-item"><strong>Reason, J. T., &amp; Brand, J. J. (1975).</strong> <em>Motion sickness</em>. Academic Press.</p>
+              <p class="ref-item"><strong>Rebenitsch, L., &amp; Owen, C. (2016).</strong> Review on cybersickness in applications and visual displays. <em>Virtual Reality</em>, 20(2), 101–125. https://doi.org/10.1007/s10055-016-0285-9</p>
+              <p class="ref-item"><strong>Riccio, G. E., &amp; Stoffregen, T. A. (1991).</strong> An ecological theory of motion sickness and postural instability. <em>Ecological Psychology</em>, 3(3), 195–240. https://doi.org/10.1207/s15326969eco0303_2</p>
+              <p class="ref-item"><strong>Saredakis, D., Szpak, A., Birckhead, B., Keage, H. A., Rizzo, A., &amp; Loetscher, T. (2020).</strong> Factors associated with virtual reality sickness in head-mounted displays: A systematic review and meta-analysis of physiological and technical variables. <em>Frontiers in Human Neuroscience</em>, 14, Article 96. https://doi.org/10.3389/fnhum.2020.00096</p>
+              <p class="ref-item"><strong>Seymour, N. E., Gallagher, A. G., Roman, S. A., O'Brien, M. K., Bansal, V. K., Andersen, D. K., &amp; Satava, R. M. (2002).</strong> Virtual reality training improves operating room performance: Results of a randomized, double-blinded study. <em>Annals of Surgery</em>, 236(4), 458–464. https://doi.org/10.1097/00000658-200210000-00008</p>
+              <p class="ref-item"><strong>Souchet, A. D., Philippe, S., Lévêque, A., Ober, F., &amp; Leroy, L. (2022).</strong> Short- and long-term learning of job interview with a serious game in virtual reality: Influence of eyestrain, stereoscopy, and apparatus. <em>Virtual Reality</em>, 26(2), 583–600. https://doi.org/10.1007/s10055-021-00548-9</p>
+            </div>
+            <div class="card cyan-b" style="padding:10px 14px;">
+              <div style="font-size:11.5px; color:var(--text-muted);"><strong class="hl-cyan">Media Attribution:</strong> Custom 3D conceptual illustrations (Slides 1–4, 6, 7, 9, 11) created for this proposal; architecture &amp; protocol diagrams adapted from Bornil (2026).</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>31 Verified APA 7th Sources (Part 2 of 2: LaViola 2000 – Souchet 2022) • Press [Q] for Q&amp;A Defense Cards</span>
+        <span>Tamjid Islam Bornil • TXST RES 3399</span>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<!-- Drawers & Modals -->
+<aside class="drawer no-print" id="notesDrawer">
+  <div class="drawer-head"><span id="notesHeader">📝 Script</span><button class="hud-btn" style="padding:3px 8px;" onclick="toggleNotes()">✕</button></div>
+  <div class="drawer-body" id="notesBody"></div>
+</aside>
+
+<div class="modal-overlay no-print" id="overviewModal">
+  <div class="modal-card">
+    <div class="modal-head"><strong class="hl-cyan">All Slides (15 • 7:00)</strong><button class="hud-btn" onclick="toggleOverview()">✕ Close</button></div>
+    <div class="modal-body"><div class="overview-grid" id="overviewGrid"></div></div>
+  </div>
+</div>
+
+<div class="modal-overlay no-print" id="qaModal">
+  <div class="modal-card">
+    <div class="modal-head"><strong class="hl-mint">💬 Q&amp;A Defense Cheat-Sheet</strong><button class="hud-btn" onclick="toggleQA()">✕ Close</button></div>
+    <div class="modal-body" id="qaBody"></div>
+  </div>
+</div>
+
+<div class="modal-overlay no-print" id="gapModal">
+  <div class="modal-card" style="max-width:560px;">
+    <div class="modal-head"><strong class="hl-cyan" id="gapModalTitle">Details</strong><button class="hud-btn" onclick="document.getElementById('gapModal').classList.remove('open')">✕</button></div>
+    <div class="modal-body" id="gapModalBody" style="font-size:15px; line-height:1.55; color:var(--text-muted);"></div>
+  </div>
+</div>
+
+<div class="export-overlay no-print" id="exportOverlay">
+  <div class="export-box">
+    <div style="font-size:18px; font-weight:800; color:#fff;" id="exportTitle">Converting...</div>
+    <div style="font-size:13px; color:var(--text-muted); margin-top:4px;" id="exportSubtitle">Capturing slides...</div>
+    <div class="progress-track"><div class="progress-fill" id="exportProgress"></div></div>
+    <div style="font-size:12px; color:var(--cyan); font-family:monospace;" id="exportPct">0%</div>
+  </div>
+</div>
+
+<div class="capture-host" id="captureHost"></div>
+
+<script src="./presentation_assets/media_data.js"></script>
+<script src="./presentation_assets/html2canvas.min.js"></script>
+<script src="./presentation_assets/pptxgen.bundle.js"></script>
+<script src="./presentation_assets/jspdf.umd.min.js"></script>
+
+<script>
+// ==================== 1. EMBEDDED MEDIA & INITIALIZATION ====================
+let tunnelImgObj = null;
+document.addEventListener("DOMContentLoaded", () => {
+  if (window.PRES_MEDIA) {
+    document.querySelectorAll("img[data-media]").forEach(img => {
+      const k = img.getAttribute("data-media");
+      if (window.PRES_MEDIA[k]) img.src = window.PRES_MEDIA[k];
+    });
+    if (window.PRES_MEDIA.tunnel) {
+      tunnelImgObj = new Image();
+      tunnelImgObj.onload = () => { if (typeof drawSlideCanvases === "function") drawSlideCanvases(1.2, true); };
+      tunnelImgObj.src = window.PRES_MEDIA.tunnel;
+    }
+  }
+  initPresentation();
+});
+
+const SPEAKER_SCRIPTS = {
+  1: { time: "0:00–0:25", text: "Good morning everyone! Imagine putting on a VR headset as a surgical resident to rehearse a delicate procedure—and within five minutes your stomach flips so badly you have to rip the headset off. Today I'll share my proposal with Dr. Adhanom's XPI Lab on using real-time eye tracking to stop VR cybersickness without blinding the surgeon's hands." },
+  2: { time: "0:25–0:55", text: "VR training genuinely improves real operating-room performance (Seymour et al., 2002). The bottleneck is sensory conflict: when a virtual endoscope glides inside a body cavity, your eyes scream 'we're flying!' while your inner ear sitting in a chair says 'we aren't moving at all' (Reason & Brand, 1975). That mismatch sparks nausea and forces early dropouts." },
+  3: { time: "0:55–1:30", text: "Existing fixes shrink vision into dark tunnels or lock a border whenever camera speed crosses 0.5 m/s (Nie et al., 2025). Dragging this wipe bar shows the problem: speed triggers act blindly and create peripheral blind spots that hide instruments and vital monitors! Meanwhile, eye-tracking AI only classifies sickness offline after the fact." },
+  4: { time: "1:30–2:05", text: "Our closed-loop goal connects your eyes directly to a smooth Unity shader. We ask: Can 90 Hz eye signals suppress sickness without hurting millimeter surgical skill (RQ1), and do they warn us early (RQ2)? We predict lower sickness (H1), precision tied within ±1.0 mm (H2), and at least a 45-second early warning (H3)." },
+  5: { time: "2:05–2:45", text: "Let's watch it live at 60 frames per second! In Unrestricted Control, edge motion sparks nausea. In Fixed Tunnel, crossing 0.5 m/s slams shut over the vital monitor and nearby organ. In Bio-Adaptive, the screen stays wide open when calm, and fades in a soft edge anchor only when eye strain climbs." },
+  6: { time: "2:45–3:25", text: "How do your eyes warn us first? Modern headsets track eyes 90 times per second under 1-degree error (Adhanom et al., 2020b). We track Pupil Wobble (PUI, glare-subtracted), Gaze Wander (BCEA), and Rapid Eye Jumps (>300°/s)—reacting in under a second while sweat or heart sensors lag 10 to 30 seconds." },
+  7: { time: "3:25–4:00", text: "Our 3-module Unity pipeline turns 3 seconds of eye telemetry into an RTDI score [0, 1], drives a smooth sigmoid HLSL shader, and tests real surgical skill on the FLS bimanual peg-transfer drill surrounded by 4 peripheral anatomical beacons." },
+  8: { time: "4:00–4:35", text: "We will test N = 36 adults at TXST (exceeding G*Power's 30) in a rotated 3×3 Latin Square under TXST IRB Expedited Review—with 15-minute washout breaks, 60-second FMS checks, and an instant safety stop if FMS reaches 10." },
+  9: { time: "4:35–5:10", text: "In Python and R, we map each measure to its test: Friedman/LMM for sickness, Cross-Correlation/ROC for the 45-second warning, and RM-ANOVA plus TOST Equivalence with a strict ±1.0 mm clinical bound to statistically prove surgical skill stays tied." },
+  10: { time: "5:10–5:45", text: "These are our anticipated outcomes for Spring 2027: Bio-Adaptive matches Fixed Tunnel's low sickness while keeping Control's sharp precision and 3D recall, with RTDI crossing 0.65 at least 45 seconds before nausea hits." },
+  11: { time: "5:45–6:15", text: "Beyond medical training, this creates a reusable XR blueprint for robotic telesurgery, endoscopy, and flight simulators, plus an open-source MIT release—with built-in safeguards for lamp glare, personal eye calibration, and carryover." },
+  12: { time: "6:15–6:35", text: "Everything fits cleanly into Spring 2027's 15-week RES 4399 semester: IRB prep this winter, Unity shader in Weeks 1–3, N=5 pilot in Weeks 4–5, N=36 data collection by March, and presenting at TXST URC before IEEE VR." },
+  13: { time: "6:35–7:00", text: "Your eyes are VR's smartest co-pilot: listen to 90 Hz eyes, keep peripheral hands clear, and stop sickness 45 seconds early. Thank you to Dr. Adhanom, Dr. Idema, and Texas State—happy to take questions!" },
+  14: { time: "Refs 1/2", text: "Verified APA 7th Edition references (Part 1: Adhanom 2020a – Kourtesis 2024)." },
+  15: { time: "Refs 2/2 & Q&A", text: "Verified APA 7th references (Part 2: LaViola 2000 – Souchet 2022) + Q&A defense." }
+};
+
+const QA_ITEMS = [
+  { q: "Q1: Doesn't bright virtual lighting shrink pupils and fool Pupil Wobble (PUI)?", a: "Module 1 samples average render brightness on every frame and subtracts a calibrated light-reflex baseline. If extreme glare adds noise, RTDI shifts weight to brightness-independent BCEA and saccade speed." },
+  { q: "Q2: Why test 36 healthy adults instead of surgical residents first?", a: "G*Power 3.1 requires 30 for 85% power (f = 0.25); 36 covers attrition. Testing healthy adults on the standardized FLS drill safely validates human visual-motor mechanics before clinical trials." },
+  { q: "Q3: How does this improve on Peripheral Teleportation (Nie et al., 2025)?", a: "Nie et al. (2025) triggers on a fixed camera speed (v > 0.5 m/s) locking a 55° window. We replace that blind switch with continuous 90 Hz eye-strain (RTDI) and smooth sigmoid feathering." },
+  { q: "Q4: How do you protect participants from severe nausea?", a: "Under TXST IRB Expedited oversight, we check verbal FMS (0–20) every 60s, enforce 15-minute rest washouts (FMS <= 1), and halt immediately if FMS >= 10." },
+  { q: "Q5: Why use TOST Equivalence instead of ANOVA alone?", a: "Standard ANOVA only tests for difference; TOST formally proves Bio-Adaptive surgical error remains inside a ±1.0 mm clinical equivalence bound vs. Unrestricted Control." }
+];
+
+let currentSlide = 1;
+const totalSlides = 15;
+const slides = () => Array.from(document.querySelectorAll(".slide"));
+let outcomeAnimStart = 0;
+
+function scaleStage() {
+  const scaler = document.getElementById("stageScaler");
+  const scale = Math.min((window.innerWidth - 20) / 1280, (window.innerHeight - 68) / 720);
+  scaler.style.transform = `scale(${Math.max(0.25, scale)})`;
+}
+window.addEventListener("resize", () => { if (!isCleanMode) scaleStage(); });
+
+let isCleanMode = false;
+function goToSlide(n) {
+  const prev = currentSlide;
+  currentSlide = Math.max(1, Math.min(totalSlides, n));
+  slides().forEach((s, idx) => {
+    const num = idx + 1;
+    s.classList.remove("active", "leaving");
+    if (num === currentSlide) s.classList.add("active");
+    else if (num === prev && prev !== currentSlide) s.classList.add("leaving");
+  });
+  document.getElementById("slideCounter").textContent = `${String(currentSlide).padStart(2,"0")} / ${totalSlides}`;
+  updateNotesDrawer();
+  if (currentSlide === 10 && !isCleanMode) outcomeAnimStart = performance.now();
+}
+
+function initPresentation() {
+  const params = new URLSearchParams(window.location.search);
+  isCleanMode = params.get("clean") === "1";
+  const pSlide = parseInt(params.get("slide") || "1", 10);
+
+  if (isCleanMode) {
+    document.querySelectorAll(".no-print").forEach(el => el.style.display = "none");
+    const vp = document.querySelector(".stage-viewport");
+    vp.style.top = "0"; vp.style.display = "block"; vp.style.background = "#070e1f";
+    const sc = document.getElementById("stageScaler");
+    sc.style.position = "fixed"; sc.style.left = "0"; sc.style.top = "0";
+    sc.style.borderRadius = "0"; sc.style.boxShadow = "none"; sc.style.transform = "none";
+    document.querySelectorAll(".slide, .k-anim").forEach(el => { el.style.transition = "none"; });
+  } else {
+    scaleStage();
+  }
+  goToSlide(isNaN(pSlide) ? 1 : pSlide);
+
+  // Build Overview & Q&A
+  const grid = document.getElementById("overviewGrid");
+  slides().forEach((s, idx) => {
+    const d = document.createElement("div");
+    d.className = "ov-item";
+    d.innerHTML = `<div class="ov-num">SLIDE ${String(idx+1).padStart(2,"0")}</div><div class="ov-title">${s.dataset.title}</div>`;
+    d.onclick = () => { goToSlide(idx + 1); toggleOverview(); };
+    grid.appendChild(d);
+  });
+  const qaBody = document.getElementById("qaBody");
+  QA_ITEMS.forEach(it => {
+    const d = document.createElement("div"); d.className = "qa-item";
+    d.innerHTML = `<div class="qa-q">${it.q}</div><div class="qa-a">${it.a}</div>`;
+    qaBody.appendChild(d);
+  });
+
+  // 3D Tilt Effect on .tilt-card frames
+  document.querySelectorAll(".tilt-card").forEach(card => {
+    card.addEventListener("mousemove", e => {
+      if (isCleanMode) return;
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = `perspective(900px) rotateY(${x * 6}deg) rotateX(${-y * 6}deg) scale(1.01)`;
+    });
+    card.addEventListener("mouseleave", () => { card.style.transform = ""; });
+  });
+
+  // Controls
+  document.getElementById("btnPrev").onclick = () => goToSlide(currentSlide - 1);
+  document.getElementById("btnNext").onclick = () => goToSlide(currentSlide + 1);
+  document.getElementById("btnGrid").onclick = toggleOverview;
+  document.getElementById("btnNotes").onclick = toggleNotes;
+  document.getElementById("btnQA").onclick = toggleQA;
+  document.getElementById("btnExportPPTX").onclick = exportToPPTX;
+  document.getElementById("btnExportPDF").onclick = exportToPDF;
+  document.getElementById("btnPrintPDF").onclick = () => window.print();
+
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT") return;
+    if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); goToSlide(currentSlide + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); goToSlide(currentSlide - 1); }
+    else if (e.key.toLowerCase() === "n") toggleNotes();
+    else if (e.key.toLowerCase() === "g") toggleOverview();
+    else if (e.key.toLowerCase() === "q") toggleQA();
+    else if (e.key.toLowerCase() === "t") toggleTimer();
+    else if (e.key === "Escape") {
+      document.querySelectorAll(".modal-overlay, .drawer").forEach(el => el.classList.remove("open"));
+    }
+  });
+
+  initWipeSlider();
+  startAllAnimations();
+}
+
+function updateNotesDrawer() {
+  const info = SPEAKER_SCRIPTS[currentSlide];
+  document.getElementById("notesHeader").textContent = `📝 Script — Slide ${currentSlide} (${info.time})`;
+  document.getElementById("notesBody").textContent = info.text;
+}
+function toggleNotes() {
+  document.getElementById("notesDrawer").classList.toggle("open");
+  document.getElementById("btnNotes").classList.toggle("active");
+}
+function toggleOverview() {
+  document.getElementById("overviewModal").classList.toggle("open");
+  document.querySelectorAll(".ov-item").forEach((el, i) => el.classList.toggle("current", i + 1 === currentSlide));
+}
+function toggleQA() { document.getElementById("qaModal").classList.toggle("open"); }
+
+// Timer
+let timerSec = 0, timerInt = null;
+function renderTimer() {
+  const el = document.getElementById("paceTimer");
+  el.textContent = `⏱ ${String(Math.floor(timerSec/60)).padStart(2,"0")}:${String(timerSec%60).padStart(2,"0")} / 07:00`;
+  el.classList.remove("warn", "over");
+  if (timerSec >= 420) el.classList.add("over");
+  else if (timerSec >= 360) el.classList.add("warn");
+}
+function toggleTimer() {
+  if (timerInt) { clearInterval(timerInt); timerInt = null; }
+  else timerInt = setInterval(() => { timerSec++; renderTimer(); }, 1000);
+}
+document.getElementById("paceTimer").onclick = toggleTimer;
+document.getElementById("btnResetTimer").onclick = () => {
+  if (timerInt) { clearInterval(timerInt); timerInt = null; }
+  timerSec = 0; renderTimer();
+};
+
+// Interactive Popovers
+const GAP_DETAILS = [
+  { t: "1. Blind Speed Switches (Fernandes & Feiner, 2016; Nie et al., 2025)", b: "Existing rest frames turn on whenever virtual camera speed exceeds a rigid cutoff (v > 0.5 m/s). Everyone has different tolerance—and fatigue lowers tolerance over time (Kourtesis et al., 2024)—so speed switches trigger too late or annoyingly early." },
+  { t: "2. Peripheral Blind Spots (Adhanom et al., 2020a; Cao et al., 2021)", b: "Blocking the outer visual field shrinks the surgeon's scan area, slows visual search, and hides laparoscopic tool shafts, adjacent organs, and vital-sign monitors—hurting fine-motor safety (Gallagher et al., 2005)." },
+  { t: "3. Eye AI Stuck Offline (Islam et al., 2020; Padmanaban et al., 2018)", b: "Machine-learning sickness detectors process sliding windows offline to score videos or logged sessions—not driving a real-time 90 Hz HLSL graphics shader." }
+];
+function showGapModal(i) {
+  document.getElementById("gapModalTitle").textContent = GAP_DETAILS[i].t;
+  document.getElementById("gapModalBody").textContent = GAP_DETAILS[i].b;
+  document.getElementById("gapModal").classList.add("open");
+}
+
+function setFlSInfo(idx) {
+  const msgs = [
+    '<strong class="hl-cyan">4 Peripheral Landmarks:</strong> Tests incidental 3D spatial recall around the surgical rim.',
+    '<strong class="hl-amber">6 Rings × 12 Pegs:</strong> Standardized FLS bimanual drill predicting real OR performance (Fried et al., 2004).',
+    '<strong class="hl-mint">Continuous Endoscope:</strong> Smooth sinusoidal camera path (0.0–0.8 m/s) induces real sensory conflict.'
+  ];
+  document.getElementById("flsHotspotBox").innerHTML = `<span>${msgs[idx]}</span>`;
+}
+
+function highlightLatin(rowIdx, btn) {
+  btn.parentElement.querySelectorAll(".pill-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.querySelectorAll("#latinTable tbody tr").forEach((tr, i) => tr.classList.toggle("highlight-row", i === rowIdx));
+}
+
+// ==================== 2. SLIDE 3 WIPE COMPARISON ====================
+let wipePct = 0.5, wipeTarget = 0.5, wipeDragging = false;
+function setWipePreset(pct, btn) {
+  wipeTarget = pct;
+  document.querySelectorAll("#wipeBtnOld, #wipeBtnSplit, #wipeBtnNew").forEach(b => {
+    b.classList.remove("active", "active-mint", "active-coral");
+  });
+  if (btn) {
+    if (pct > 0.7) btn.classList.add("active-coral");
+    else if (pct < 0.3) btn.classList.add("active-mint");
+    else btn.classList.add("active");
+  }
+}
+function initWipeSlider() {
+  const box = document.getElementById("wipeBox");
+  const handle = document.getElementById("wipeHandle");
+  const setPos = clientX => {
+    const r = box.getBoundingClientRect();
+    wipePct = Math.max(0.08, Math.min(0.92, (clientX - r.left) / r.width));
+    wipeTarget = wipePct;
+    handle.style.left = (wipePct * 100) + "%";
+  };
+  handle.addEventListener("mousedown", () => wipeDragging = true);
+  window.addEventListener("mouseup", () => wipeDragging = false);
+  window.addEventListener("mousemove", e => { if (wipeDragging) setPos(e.clientX); });
+  box.addEventListener("click", e => setPos(e.clientX));
+}
+
+// ==================== 3. SLIDE 5 SIMULATOR CONTROLS ====================
+let simMode = "C", simRtdi = 0.72, simAuto = true;
+function setSimMode(m) {
+  simMode = m;
+  document.getElementById("simModeA").className = "pill-btn" + (m === "A" ? " active-coral" : "");
+  document.getElementById("simModeB").className = "pill-btn" + (m === "B" ? " active" : "");
+  document.getElementById("simModeC").className = "pill-btn" + (m === "C" ? " active-mint" : "");
+}
+function toggleSimAuto() {
+  simAuto = !simAuto;
+  document.getElementById("simAutoBtn").textContent = simAuto ? "▶ LIVE LOOP" : "❚❚ PAUSED";
+}
+document.getElementById("simRtdiSlider").addEventListener("input", e => {
+  simAuto = false;
+  document.getElementById("simAutoBtn").textContent = "❚❚ PAUSED";
+  simRtdi = Number(e.target.value) / 100;
+  document.getElementById("simRtdiLabel").textContent = simRtdi.toFixed(2);
+});
+
+let clashBoost = 0;
+function triggerClashSpike() { clashBoost = 1.0; }
+
+// ==================== 4. MASTER 60FPS ANIMATION ENGINE ====================
+let animTime = 1.2;
+let didInitialDraw = false;
+
+function drawSlideCanvases(t, forceAll, outcomeProg = 1) {
+  const isPrint = window.matchMedia && window.matchMedia("print").matches;
+  const shouldDraw = n => forceAll || isCleanMode || isPrint || !didInitialDraw || currentSlide === n;
+
+  // 1. Slide 1 Cover Floating Particles
+  if (shouldDraw(1)) {
+    const c1 = document.getElementById("coverParticlesCanvas");
+    const x1 = c1.getContext("2d");
+    x1.clearRect(0, 0, 1280, 720);
+    for (let i = 0; i < 16; i++) {
+      const px = 720 + Math.sin(t * 0.6 + i * 1.3) * 240 + i * 12;
+      const py = 120 + Math.cos(t * 0.5 + i * 0.9) * 180 + (i % 4) * 70;
+      x1.beginPath();
+      x1.arc(px, py, 2 + (i % 3), 0, Math.PI * 2);
+      x1.fillStyle = i % 2 === 0 ? "rgba(34,211,238,0.45)" : "rgba(52,211,153,0.38)";
+      x1.fill();
+    }
+    x1.beginPath();
+    x1.arc(825, 212, 34 + Math.sin(t * 2.5) * 4, 0, Math.PI * 2);
+    x1.strokeStyle = "rgba(34, 211, 238, 0.35)";
+    x1.lineWidth = 1.8;
+    x1.stroke();
+  }
+
+  // 2. Slide 2 Conflict Signal Pulses
+  if (shouldDraw(2)) {
+    const c2 = document.getElementById("conflictPulseCanvas");
+    const x2 = c2.getContext("2d");
+    x2.clearRect(0, 0, 700, 520);
+    const px = ((t * 0.9) % 1);
+    x2.beginPath();
+    x2.arc(170 + px * 150, 260, 7 + clashBoost * 6, 0, Math.PI * 2);
+    x2.fillStyle = "rgba(34, 211, 238, 0.85)";
+    x2.fill();
+    const rBrain = 48 + Math.sin(t * 5) * 8 + clashBoost * 24;
+    x2.beginPath();
+    x2.arc(375, 250, rBrain, 0, Math.PI * 2);
+    x2.strokeStyle = `rgba(251, 113, 133, ${0.35 + clashBoost * 0.55})`;
+    x2.lineWidth = 3;
+    x2.stroke();
+  }
+
+  // 3. Slide 3 Wipe Canvas (Aspect-preserving circular align + subtle fill)
+  if (shouldDraw(3)) {
+    if (!wipeDragging && Math.abs(wipeTarget - wipePct) > 0.002) {
+      wipePct += (wipeTarget - wipePct) * 0.16;
+      const hEl = document.getElementById("wipeHandle");
+      if (hEl) hEl.style.left = (wipePct * 100) + "%";
+    }
+    const c3 = document.getElementById("wipeCanvas");
+    const x3 = c3.getContext("2d");
+    x3.fillStyle = "#0e192d";
+    x3.fillRect(0, 0, 720, 500);
+    if (tunnelImgObj && tunnelImgObj.complete && tunnelImgObj.width > 0) {
+      const iw = tunnelImgObj.width, ih = tunnelImgObj.height;
+      const halfW = iw * 0.5;
+      // Preserve true circular geometry by matching 1:1 height scale with gentle crop
+      const sy = ih * 0.06, sh = ih * 0.88;
+      const dh = 500, dw = halfW * (dh / sh), dx = (720 - dw) / 2;
+      const cutX = Math.round(wipePct * 720);
+      x3.save();
+      x3.beginPath(); x3.rect(0, 0, cutX, 500); x3.clip();
+      x3.drawImage(tunnelImgObj, 0, sy, halfW, sh, dx, 0, dw, dh);
+      x3.restore();
+      x3.save();
+      x3.beginPath(); x3.rect(cutX, 0, 720 - cutX, 500); x3.clip();
+      x3.drawImage(tunnelImgObj, halfW, sy, halfW, sh, dx, 0, dw, dh);
+      x3.restore();
+    }
+  }
+
+  // 4. Slide 4 Closed-Loop Orbit Particles
+  if (shouldDraw(4)) {
+    const c4 = document.getElementById("loopFlowCanvas");
+    const x4 = c4.getContext("2d");
+    x4.clearRect(0, 0, 460, 500);
+    for (let i = 0; i < 4; i++) {
+      const ang = t * 1.1 + (i * Math.PI / 2);
+      const ox = 230 + Math.cos(ang) * 145;
+      const oy = 250 + Math.sin(ang) * 145;
+      x4.beginPath();
+      x4.arc(ox, oy, 6, 0, Math.PI * 2);
+      x4.fillStyle = i % 2 === 0 ? "#22d3ee" : "#34d399";
+      x4.fill();
+    }
+  }
+
+  // 5. Slide 5 Full 60fps Surgical Endoscope Video Simulator
+  if (shouldDraw(5)) {
+    drawSimCanvas(t);
+  }
+
+  // 6. Slide 6 Live Iris Ring + 90 Hz Waveforms
+  if (shouldDraw(6)) {
+    const ci = document.getElementById("irisLiveCanvas");
+    const xi = ci.getContext("2d");
+    xi.clearRect(0, 0, 700, 265);
+    const pRad = 26 + Math.sin(t * 4.5) * 3.5 + Math.cos(t * 7.2) * 1.8;
+    xi.beginPath();
+    xi.arc(350, 132, pRad, 0, Math.PI * 2);
+    xi.strokeStyle = "rgba(34, 211, 238, 0.85)";
+    xi.lineWidth = 2.5;
+    xi.stroke();
+    const gx = 350 + Math.sin(t * 2.1) * 20;
+    const gy = 132 + Math.cos(t * 1.7) * 14;
+    xi.beginPath(); xi.arc(gx, gy, 5, 0, Math.PI * 2); xi.fillStyle = "#34d399"; xi.fill();
+
+    drawEyeWaves(t);
+  }
+
+  // 7. Slide 7 Live Animated 3-Module Pipeline Canvas
+  if (shouldDraw(7)) {
+    drawPipelineCanvas(t);
+  }
+
+  // 8. Slide 8 Live Session Timeline Canvas
+  if (shouldDraw(8)) {
+    drawSessionFlow(t);
+  }
+
+  // 9. Slide 10 Anticipated Outcome Charts (full prog=1 when off-slide / printing / clean export)
+  if (shouldDraw(10)) {
+    drawOutcomeCharts((forceAll || isCleanMode || isPrint || currentSlide !== 10) ? 1 : outcomeProg, t);
+  }
+
+  // 10. Slide 12 Live Gantt Runner
+  if (shouldDraw(12)) {
+    drawGanttLive(t);
+  }
+
+  // 11. Slide 13 Keynote Finale Canvas
+  if (shouldDraw(13)) {
+    drawFinaleCanvas(t);
+  }
+}
+
+window.addEventListener("beforeprint", () => { drawSlideCanvases(animTime, true, 1); });
+window.addEventListener("load", () => { drawSlideCanvases(animTime, true, 1); });
+
+function startAllAnimations() {
+  // Paint all 11 canvases once synchronously so static/PDF snapshots never see blank canvases
+  drawSlideCanvases(animTime, true, 1);
+  didInitialDraw = true;
+
+  function tick(now) {
+    animTime += 0.03;
+    clashBoost = Math.max(0, clashBoost - 0.015);
+    const prog = isCleanMode ? 1 : Math.min(1, (now - outcomeAnimStart) / 900);
+    drawSlideCanvases(animTime, false, prog);
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function drawSimCanvas(t) {
+  const c = document.getElementById("simCanvas");
+  const ctx = c.getContext("2d");
+  const W = c.width, H = c.height;
+  const speed = 0.4 + 0.4 * Math.sin(t * 1.1);
+  if (simAuto) {
+    simRtdi = 0.48 + 0.40 * Math.sin(t * 0.65);
+    document.getElementById("simRtdiSlider").value = Math.round(simRtdi * 100);
+    document.getElementById("simRtdiLabel").textContent = simRtdi.toFixed(2);
+  }
+  ctx.clearRect(0, 0, W, H);
+  const bg = ctx.createRadialGradient(W/2, H/2, 40, W/2, H/2, 620);
+  bg.addColorStop(0, "#3b1728"); bg.addColorStop(0.55, "#1f0e22"); bg.addColorStop(1, "#060b18");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  for (let i = 0; i < 10; i++) {
+    const p = ((t * (0.4 + speed * 1.1) + i / 10) % 1);
+    ctx.beginPath(); ctx.arc(W/2, H/2, 40 + p * 640, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(251, 113, 133, ${(1 - p) * 0.28})`; ctx.lineWidth = 3; ctx.stroke();
+  }
+
+  // Left Vitals Monitor
+  ctx.fillStyle = "#09152b"; ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(68, 165, 200, 140, 12); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#22d3ee"; ctx.font = "bold 13px sans-serif"; ctx.fillText("VITALS MONITOR • HR 72", 84, 190);
+  ctx.beginPath(); ctx.strokeStyle = "#34d399"; ctx.lineWidth = 2.5;
+  for (let x = 0; x < 166; x += 4) {
+    const y = 246 + Math.sin((x + t * 50) * 0.14) * 14 * (x % 36 < 8 ? 2.1 : 0.4);
+    if (x === 0) ctx.moveTo(84 + x, y); else ctx.lineTo(84 + x, y);
+  }
+  ctx.stroke();
+
+  // Right Peripheral Landmark
+  const ox = W - 175, oy = 240, risk = (simMode === "B" && speed > 0.5);
+  ctx.beginPath(); ctx.arc(ox, oy, 54, 0, Math.PI * 2);
+  ctx.fillStyle = risk ? "rgba(251,113,133,0.45)" : "rgba(251,146,60,0.28)"; ctx.fill();
+  ctx.strokeStyle = risk ? "#fb7185" : "#fbbf24"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("ADJACENT", ox, oy - 3); ctx.fillText("LANDMARK", ox, oy + 15); ctx.textAlign = "left";
+
+  // Center Pegboard & Transferring Ring
+  ctx.fillStyle = "rgba(28,54,90,0.92)"; ctx.strokeStyle = "rgba(148,163,184,0.5)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(W/2 - 150, H/2 - 90, 300, 180, 14); ctx.fill(); ctx.stroke();
+  for (let r = 0; r < 2; r++) for (let col = 0; col < 4; col++) {
+    ctx.beginPath(); ctx.arc(W/2 - 96 + col * 64, H/2 - 36 + r * 72, 6, 0, Math.PI * 2);
+    ctx.fillStyle = "#e2e8f0"; ctx.fill();
+  }
+  const gx = W/2 + Math.sin(t * 1.4) * 56, gy = H/2 - 6 + Math.cos(t * 1.4) * 14;
+  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(140, H - 18); ctx.lineTo(gx - 14, gy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W - 140, H - 18); ctx.lineTo(gx + 14, gy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(gx, gy - 18); ctx.lineTo(gx - 18, gy + 14); ctx.lineTo(gx + 18, gy + 14); ctx.closePath();
+  ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 5; ctx.stroke();
+
+  if (simMode === "B" && speed > 0.5) {
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(W/2, H/2, 195, 0, Math.PI * 2, true);
+    ctx.fillStyle = "rgba(5,9,20,0.92)"; ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.arc(W/2, H/2, 195, 0, Math.PI * 2); ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "#fb7185"; ctx.font = "bold 17px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("⚠ BLIND SPOT! Vitals & Landmark Occluded (v > 0.5 m/s)", W/2, 46); ctx.textAlign = "left";
+  } else if (simMode === "C") {
+    const sig = 1 / (1 + Math.exp(-8 * (simRtdi - 0.5)));
+    const innerR = 525 - sig * 155, alpha = sig * 0.55;
+    const h = ctx.createRadialGradient(W/2, H/2, innerR * 0.72, W/2, H/2, innerR + 180);
+    h.addColorStop(0, "rgba(14,116,144,0)"); h.addColorStop(0.55, `rgba(14,116,144,${alpha*0.55})`); h.addColorStop(1, `rgba(15,23,42,${alpha})`);
+    ctx.fillStyle = h; ctx.fillRect(0, 0, W, H);
+    ctx.beginPath(); ctx.arc(W/2, H/2, innerR, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(34,211,238,${0.3 + sig * 0.65})`; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "#34d399"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`✓ BIO-ADAPTIVE: Aperture ${Math.round(innerR)}px | Opacity ${(alpha*100).toFixed(0)}% — Tools & Vitals Clear!`, W/2, 46); ctx.textAlign = "left";
+  } else {
+    ctx.fillStyle = "#fb7185"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("⚠ UNRESTRICTED CONTROL: Uncoupled Outer Motion Flow → High Cybersickness", W/2, 46); ctx.textAlign = "left";
+  }
+
+  ctx.fillStyle = "rgba(7,14,31,0.88)";
+  ctx.beginPath(); ctx.roundRect(16, H - 52, 420, 38, 8); ctx.fill();
+  ctx.fillStyle = "#cbd5e1"; ctx.font = "600 13px monospace";
+  ctx.fillText(`Endoscope: ${speed.toFixed(2)} m/s  |  Live RTDI: ${simRtdi.toFixed(2)}`, 30, H - 28);
+}
+
+function drawEyeWaves(t) {
+  const c = document.getElementById("eyeWaveCanvas"), ctx = c.getContext("2d");
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#0b1633";
+  ctx.fillRect(0, 0, W, H);
+  const traces = [
+    { label: "PUI (Pupil Wobble)", color: "#22d3ee", y: 30, amp: 9, f: 0.09 },
+    { label: "BCEA (Gaze Drift)", color: "#34d399", y: 78, amp: 9, f: 0.06 },
+    { label: "Saccade (>300°/s)", color: "#fbbf24", y: 126, amp: 10, f: 0.16 }
+  ];
+  traces.forEach((tr, i) => {
+    ctx.strokeStyle = "rgba(148,163,184,0.12)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(12, tr.y); ctx.lineTo(W - 12, tr.y); ctx.stroke();
+    ctx.fillStyle = tr.color; ctx.font = "bold 11.5px sans-serif"; ctx.fillText(tr.label, 12, tr.y - 14);
+    ctx.beginPath(); ctx.strokeStyle = tr.color; ctx.lineWidth = 2.3;
+    for (let x = 12; x <= W - 12; x += 3) {
+      const m = i === 2 ? (Math.sin((x + t * 50) * 0.04) > 0.85 ? 1.5 : 0.25) : 1;
+      const y = tr.y + Math.sin(x * tr.f + t * (2.2 + i * 0.5)) * tr.amp * m;
+      if (x === 12) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  });
+}
+
+function drawPipelineCanvas(t) {
+  const c = document.getElementById("pipelineFlowCanvas"), ctx = c.getContext("2d");
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#0b1633";
+  ctx.fillRect(0, 0, W, H);
+  const mods = [
+    { y: 24, h: 112, title: "Module 1: 90 Hz Eye Brain (C#)", sub: "3s window (270 samples) • Blink & glare filter → RTDI [0,1]", col: "#22d3ee" },
+    { y: 168, h: 112, title: "Module 2: Smooth Dimmer (HLSL)", sub: "Sigmoid σ(RTDI) scales clear aperture R_inner(t) & alpha Ω(t)", col: "#34d399" },
+    { y: 312, h: 112, title: "Module 3: FLS Surgical Cavity", sub: "Bimanual peg-transfer + moving endoscope (0–0.8 m/s)", col: "#fbbf24" }
+  ];
+  mods.forEach((m, i) => {
+    ctx.fillStyle = "#14244b"; ctx.strokeStyle = m.col; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(22, m.y, W - 44, m.h, 14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = m.col; ctx.font = "bold 16px sans-serif"; ctx.fillText(m.title, 40, m.y + 38);
+    ctx.fillStyle = "#cbd5e1"; ctx.font = "14px sans-serif"; ctx.fillText(m.sub, 40, m.y + 72);
+    if (i < 2) {
+      const p = (t * 0.7 + i * 0.4) % 1;
+      const py = m.y + m.h + p * 32;
+      ctx.strokeStyle = "rgba(148,163,184,0.4)"; ctx.beginPath(); ctx.moveTo(W/2, m.y + m.h); ctx.lineTo(W/2, m.y + m.h + 32); ctx.stroke();
+      ctx.beginPath(); ctx.arc(W/2, py, 6, 0, Math.PI * 2); ctx.fillStyle = m.col; ctx.fill();
+    }
+  });
+}
+
+function drawSessionFlow(t) {
+  const c = document.getElementById("sessionFlowCanvas"), ctx = c.getContext("2d");
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#0b1633";
+  ctx.fillRect(0, 0, W, H);
+  const steps = [
+    { x: 18, w: 68, lbl: "30s Eye\nCalib", col: "#a78bfa" },
+    { x: 98, w: 74, lbl: "Block 1\n6 min", col: "#22d3ee" },
+    { x: 184, w: 64, lbl: "Rest\n15m", col: "#34d399" },
+    { x: 260, w: 74, lbl: "Block 2\n6 min", col: "#22d3ee" },
+    { x: 346, w: 64, lbl: "Rest\n15m", col: "#34d399" },
+    { x: 422, w: 78, lbl: "Block 3\n6 min", col: "#22d3ee" }
+  ];
+  const activeIdx = Math.floor((t * 0.6) % steps.length);
+  steps.forEach((s, i) => {
+    const act = i === activeIdx;
+    ctx.fillStyle = act ? s.col : "#132245";
+    ctx.strokeStyle = s.col; ctx.lineWidth = act ? 3 : 1.5;
+    ctx.beginPath(); ctx.roundRect(s.x, 26, s.w, 88, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = act ? "#070e1f" : "#f8fafc";
+    ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+    const lines = s.lbl.split("\n");
+    ctx.fillText(lines[0], s.x + s.w/2, 64); ctx.fillText(lines[1], s.x + s.w/2, 82);
+    if (i < steps.length - 1) {
+      ctx.fillStyle = "rgba(148,163,184,0.85)";
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillText("→", s.x + s.w + 6, 74);
+    }
+  });
+  ctx.fillStyle = "rgba(148,163,184,0.22)"; ctx.fillRect(18, 134, 482, 2);
+  ctx.fillStyle = "#94a3b8"; ctx.font = "600 11.5px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("Total Guided Session ≈ 75 min  •  60s Verbal FMS Check  •  Safety Stop ≥ 10", 259, 156);
+  ctx.textAlign = "left";
+}
+
+function drawOutcomeCharts(prog, t) {
+  // Chart A
+  const c1 = document.getElementById("outcomeBarCanvas"), x1 = c1.getContext("2d");
+  const W = c1.width, H = c1.height;
+  x1.clearRect(0, 0, W, H);
+  x1.fillStyle = "#0b1633";
+  x1.fillRect(0, 0, W, H);
+  const groups = [
+    { name: "Sickness (Lower=Better)", vals: [0.85, 0.34, 0.31] },
+    { name: "Tool Error (Lower=Better)", vals: [0.26, 0.72, 0.28] },
+    { name: "3D Recall (Higher=Better)", vals: [0.88, 0.45, 0.87] }
+  ];
+  const cols = ["#fb7185", "#fbbf24", "#34d399"], lbls = ["Control", "Fixed Tunnel", "Bio-Adaptive ★"];
+  lbls.forEach((l, i) => {
+    x1.fillStyle = cols[i]; x1.fillRect(24 + i * 168, 12, 14, 14);
+    x1.fillStyle = "#e2e8f0"; x1.font = "bold 12.5px sans-serif"; x1.fillText(l, 44 + i * 168, 24);
+  });
+  const base = H - 46;
+  x1.strokeStyle = "rgba(148,163,184,0.35)"; x1.beginPath(); x1.moveTo(20, base); x1.lineTo(W - 20, base); x1.stroke();
+  groups.forEach((g, gi) => {
+    const gx = 38 + gi * 170;
+    g.vals.forEach((v, bi) => {
+      const bh = v * 215 * prog;
+      x1.fillStyle = cols[bi];
+      x1.beginPath(); x1.roundRect(gx + bi * 40, base - bh, 30, bh, [6, 6, 0, 0]); x1.fill();
+    });
+    x1.fillStyle = "#cbd5e1"; x1.font = "bold 11.5px sans-serif"; x1.textAlign = "center";
+    x1.fillText(g.name, gx + 55, base + 22);
+  });
+  x1.textAlign = "left";
+
+  // Chart B
+  const c2 = document.getElementById("leadTimeCanvas"), x2 = c2.getContext("2d");
+  const W2 = c2.width, H2 = c2.height;
+  x2.clearRect(0, 0, W2, H2);
+  x2.fillStyle = "#0b1633";
+  x2.fillRect(0, 0, W2, H2);
+  x2.strokeStyle = "rgba(148,163,184,0.35)"; x2.lineWidth = 1.5;
+  x2.beginPath(); x2.moveTo(46, 28); x2.lineTo(46, H2 - 42); x2.lineTo(W2 - 20, H2 - 42); x2.stroke();
+  x2.setLineDash([6, 5]); x2.strokeStyle = "rgba(251,191,36,0.7)";
+  x2.beginPath(); x2.moveTo(46, 142); x2.lineTo(W2 - 20, 142); x2.stroke(); x2.setLineDash([]);
+
+  const maxI = Math.round(100 * prog);
+  x2.beginPath(); x2.strokeStyle = "#22d3ee"; x2.lineWidth = 3.8;
+  for (let i = 0; i <= maxI; i++) {
+    const x = 46 + (i / 100) * (W2 - 76), y = (H2 - 46) - (1 / (1 + Math.exp(-(i - 32)/9))) * 225;
+    if (i === 0) x2.moveTo(x, y); else x2.lineTo(x, y);
+  }
+  x2.stroke();
+  x2.beginPath(); x2.strokeStyle = "#fb7185"; x2.lineWidth = 3.8;
+  for (let i = 0; i <= maxI; i++) {
+    const x = 46 + (i / 100) * (W2 - 76), y = (H2 - 46) - (1 / (1 + Math.exp(-(i - 65)/10))) * 215;
+    if (i === 0) x2.moveTo(x, y); else x2.lineTo(x, y);
+  }
+  x2.stroke();
+
+  x2.fillStyle = "rgba(17,28,56,0.96)"; x2.beginPath(); x2.roundRect(54, 114, 210, 22, 6); x2.fill();
+  x2.fillStyle = "#fbbf24"; x2.font = "bold 11.5px sans-serif"; x2.fillText("Alert: RTDI ≥ 0.65  |  FMS ≥ 4", 62, 129);
+
+  if (prog > 0.7) {
+    const xR = 46 + 0.38 * (W2 - 76), xF = 46 + 0.64 * (W2 - 76);
+    x2.strokeStyle = "#34d399"; x2.lineWidth = 2.5;
+    x2.beginPath(); x2.moveTo(xR, 175); x2.lineTo(xF, 175); x2.stroke();
+    x2.beginPath(); x2.arc(xR, 142, 5 + Math.sin(t * 4) * 2.5, 0, Math.PI * 2); x2.fillStyle = "#34d399"; x2.fill();
+    x2.fillStyle = "#34d399"; x2.font = "bold 13px sans-serif"; x2.textAlign = "center";
+    x2.fillText("← ≥ 45s Early Shield →", (xR + xF)/2, 196); x2.textAlign = "left";
+  }
+  x2.fillStyle = "#22d3ee"; x2.font = "bold 12px sans-serif"; x2.fillText("━━ Live Eye Strain RTDI(t)", 58, 42);
+  x2.fillStyle = "#fb7185"; x2.fillText("━━ Verbal Sickness (FMS)", 250, 42);
+  x2.fillStyle = "#94a3b8"; x2.fillText("Trial Time (0 → 360 seconds)", W2/2 - 75, H2 - 14);
+}
+
+function drawGanttLive(t) {
+  const c = document.getElementById("ganttLiveCanvas"), ctx = c.getContext("2d");
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#0b1633";
+  ctx.fillRect(0, 0, W, H);
+  const rows = [
+    { lbl: "IRB & Study Prep", s: 0, e: 0.16, col: "#a78bfa" },
+    { lbl: "Unity 90 Hz Shader", s: 0.14, e: 0.40, col: "#22d3ee" },
+    { lbl: "FLS Pilot + N=36 Study", s: 0.32, e: 0.66, col: "#34d399" },
+    { lbl: "Stats & IEEE Paper", s: 0.62, e: 0.88, col: "#fbbf24" },
+    { lbl: "TXST URC & Thesis", s: 0.84, e: 1.0, col: "#fb7185" }
+  ];
+  const barX = 190, barW = W - 215;
+  rows.forEach((r, i) => {
+    const y = 16 + i * 42;
+    ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 13.5px sans-serif"; ctx.fillText(r.lbl, 10, y + 16);
+    ctx.fillStyle = "#070e1f"; ctx.beginPath(); ctx.roundRect(barX, y, barW, 22, 8); ctx.fill();
+    ctx.fillStyle = r.col; ctx.beginPath(); ctx.roundRect(barX + r.s * barW, y, (r.e - r.s) * barW, 22, 8); ctx.fill();
+  });
+  // Ruler ticks
+  const ticks = [
+    { p: 0.0, t: "Dec" }, { p: 0.16, t: "Wk 1" }, { p: 0.34, t: "Wk 4" },
+    { p: 0.50, t: "Wk 7" }, { p: 0.66, t: "Wk 10" }, { p: 0.84, t: "Wk 13" }, { p: 0.98, t: "Wk 15" }
+  ];
+  ctx.strokeStyle = "rgba(148,163,184,0.22)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(barX, H - 30); ctx.lineTo(barX + barW, H - 30); ctx.stroke();
+  ctx.fillStyle = "#94a3b8"; ctx.font = "600 11.5px sans-serif"; ctx.textAlign = "center";
+  ticks.forEach(tk => ctx.fillText(tk.t, barX + tk.p * barW, H - 12));
+  ctx.textAlign = "left";
+  // Moving playhead pulse
+  const head = ((t * 0.12) % 1);
+  const hx = barX + head * barW;
+  ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(hx, 8); ctx.lineTo(hx, H - 30); ctx.stroke();
+}
+
+function drawFinaleCanvas(t) {
+  const c = document.getElementById("finaleCanvas"), ctx = c.getContext("2d");
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  const bg = ctx.createRadialGradient(W/2, H/2, 20, W/2, H/2, 360);
+  bg.addColorStop(0, "#102a4c"); bg.addColorStop(1, "#060c1b");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 6; i++) {
+    const rad = 60 + i * 42 + Math.sin(t * 1.6 + i) * 6;
+    ctx.beginPath(); ctx.arc(W/2, H/2, rad, 0, Math.PI * 2);
+    ctx.strokeStyle = i % 2 === 0 ? "rgba(34,211,238,0.28)" : "rgba(52,211,153,0.24)";
+    ctx.lineWidth = 2.5; ctx.stroke();
+  }
+  // Glowing stylized eye center
+  ctx.beginPath(); ctx.arc(W/2, H/2, 48, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(34,211,238,0.18)"; ctx.fill();
+  ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath(); ctx.arc(W/2, H/2, 20 + Math.sin(t * 3) * 2.5, 0, Math.PI * 2);
+  ctx.fillStyle = "#070e1f"; ctx.fill(); ctx.strokeStyle = "#34d399"; ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("EYES AS VR'S CO-PILOT", W/2, H - 64); ctx.textAlign = "left";
+}
+
+// ==================== 5. 1-CLICK .PPTX & .PDF CONVERTERS ====================
+async function captureSlideFrame(slideEl) {
+  const host = document.getElementById("captureHost");
+  host.innerHTML = "";
+  const clone = slideEl.cloneNode(true);
+  clone.style.display = "flex"; clone.style.position = "relative";
+  clone.style.opacity = "1"; clone.style.transform = "none";
+  clone.classList.add("active");
+  clone.querySelectorAll(".k-anim").forEach(el => { el.style.opacity = "1"; el.style.transform = "none"; });
+  clone.querySelectorAll(".no-print").forEach(el => el.remove());
+
+  const origC = slideEl.querySelectorAll("canvas"), cloneC = clone.querySelectorAll("canvas");
+  origC.forEach((orig, idx) => {
+    if (cloneC[idx]) {
+      cloneC[idx].width = orig.width; cloneC[idx].height = orig.height;
+      cloneC[idx].getContext("2d").drawImage(orig, 0, 0);
+    }
+  });
+  host.appendChild(clone);
+  const canvas = await html2canvas(clone, {
+    width: 1280, height: 720, scale: 2, useCORS: true, allowTaint: true, backgroundColor: "#070e1f", logging: false
+  });
+  host.innerHTML = "";
+  return canvas.toDataURL("image/jpeg", 0.94);
+}
+
+function showExportProgress(title, sub, pct) {
+  document.getElementById("exportOverlay").classList.add("open");
+  document.getElementById("exportTitle").textContent = title;
+  document.getElementById("exportSubtitle").textContent = sub;
+  document.getElementById("exportProgress").style.width = pct + "%";
+  document.getElementById("exportPct").textContent = pct + "%";
+}
+
+async function exportToPPTX() {
+  if (typeof PptxGenJS === "undefined" || typeof html2canvas === "undefined") {
+    alert("Export libraries missing; keep presentation_assets/ next to this file."); return;
+  }
+  drawSlideCanvases(animTime, true, 1);
+  const pptx = new PptxGenJS();
+  pptx.layout = "LAYOUT_WIDE"; pptx.author = "Tamjid Islam Bornil";
+  pptx.title = "Closed-Loop Bio-Adaptive Rest Frames — RES 3399";
+  const all = slides();
+  for (let i = 0; i < all.length; i++) {
+    showExportProgress("Converting to PowerPoint (.pptx)", `Rendering Slide ${i+1} of ${all.length}...`, Math.round(((i+1)/all.length)*92));
+    await new Promise(r => setTimeout(r, 20));
+    const imgData = await captureSlideFrame(all[i]);
+    const s = pptx.addSlide();
+    s.addImage({ data: imgData, x: 0, y: 0, w: 13.333, h: 7.5 });
+    const note = SPEAKER_SCRIPTS[i+1];
+    if (note) s.addNotes(`[${note.time}]\n${note.text}`);
+  }
+  showExportProgress("Saving .PPTX", "Bornil_RES3399_Proposal_Presentation.pptx", 100);
+  await pptx.writeFile({ fileName: "Bornil_RES3399_Proposal_Presentation.pptx" });
+  setTimeout(() => document.getElementById("exportOverlay").classList.remove("open"), 500);
+}
+
+async function exportToPDF() {
+  if (typeof window.jspdf === "undefined" || typeof html2canvas === "undefined") {
+    window.print(); return;
+  }
+  drawSlideCanvases(animTime, true, 1);
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation: "landscape", unit: "in", format: [13.333, 7.5] });
+  const all = slides();
+  for (let i = 0; i < all.length; i++) {
+    showExportProgress("Converting to PDF (.pdf)", `Rendering Slide ${i+1} of ${all.length}...`, Math.round(((i+1)/all.length)*95));
+    await new Promise(r => setTimeout(r, 20));
+    const imgData = await captureSlideFrame(all[i]);
+    if (i > 0) pdf.addPage([13.333, 7.5], "landscape");
+    pdf.addImage(imgData, "JPEG", 0, 0, 13.333, 7.5);
+  }
+  showExportProgress("Saving .PDF", "Bornil_RES3399_Proposal_Presentation.pdf", 100);
+  pdf.save("Bornil_RES3399_Proposal_Presentation.pdf");
+  setTimeout(() => document.getElementById("exportOverlay").classList.remove("open"), 500);
+}
+</script>
+</body>
+</html>
