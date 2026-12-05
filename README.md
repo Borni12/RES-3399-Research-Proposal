@@ -11,7 +11,6 @@
 - **`index.html` / `Bornil_RES3399_Proposal_Presentation.html`** — Interactive 15-slide HTML5 keynote presentation (60 fps VR endoscope simulator, drag-wipe comparison, 90 Hz eye-tracking telemetry stream, interactive FLS peg-transfer hotspots, built-in presenter timer, speaking notes, Q&A defense cards, and 1-click `.pptx` / `.pdf` export).
 - **`Bornil_RES3399_Proposal_Presentation.pdf`** — Print-ready 16:9 vector PDF slide deck for Canvas submission.
 - **`Bornil_RES3399_Proposal_Presentation.pptx`** — High-DPI PowerPoint deck with full speaker notes.
-- **`Bornil_RES3399_Speaking_Script_and_QA.md`** — 7-minute delivery script and 3–5 minute Q&A defense guide.
 - **`presentation_assets/`** — Offline custom 3D visuals and client-side PDF/PPTX export bundles.
 
 ## Interactive Presentation Controls
