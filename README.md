@@ -5,6 +5,7 @@
 - **Presenter:** Tamjid Islam Bornil (Department of Computer Science, Texas State University)
 - **Faculty Mentor:** Dr. Isayas Berhe Adhanom (Director, XPI Lab)
 - **Course:** RES 3399 (Fall 2026 Research Proposal) → RES 4399 (Spring 2027 Independent Study Execution)
+- **Live Presentation (GitHub Pages):** https://borni12.github.io/RES-3399-Research-Proposal/
 
 ## Included Files
 - **`index.html` / `Bornil_RES3399_Proposal_Presentation.html`** — Interactive 15-slide HTML5 keynote presentation (60 fps VR endoscope simulator, drag-wipe comparison, 90 Hz eye-tracking telemetry stream, interactive FLS peg-transfer hotspots, built-in presenter timer, speaking notes, Q&A defense cards, and 1-click `.pptx` / `.pdf` export).
