@@ -116,28 +116,6 @@
   .hud-timer.warn { color: var(--amber); border-color: var(--amber); background: rgba(251, 191, 36, 0.16); }
   .hud-timer.over { color: var(--coral); border-color: var(--coral); background: rgba(251, 113, 133, 0.18); }
 
-  /* Fullscreen Presentation Mode */
-  .hud-bar { transition: transform 0.25s ease, opacity 0.25s ease; }
-  body.is-fullscreen .hud-bar { transform: translateY(-100%); opacity: 0; pointer-events: none; }
-  body.is-fullscreen.hud-peek .hud-bar { transform: translateY(0); opacity: 1; pointer-events: auto; }
-  body.is-fullscreen .stage-viewport { top: 0 !important; }
-  body.is-fullscreen.is-mobile-layout .stage-viewport { padding-top: 12px !important; }
-  .fs-exit-pill {
-    display: none;
-    position: fixed;
-    top: 10px;
-    right: 12px;
-    z-index: 1060;
-    background: rgba(7, 14, 31, 0.85);
-    border: 1px solid rgba(34, 211, 238, 0.5);
-    color: var(--text-main);
-    opacity: 0.32;
-    transition: opacity 0.2s ease, background 0.15s ease;
-  }
-  .fs-exit-pill:hover, .fs-exit-pill:focus-visible { opacity: 1; background: #0e7490; }
-  body.is-fullscreen .fs-exit-pill { display: inline-flex; }
-  body.is-fullscreen.hud-peek .fs-exit-pill { display: none; }
-
   /* ==================== STAGE & CINEMATIC TRANSITIONS ==================== */
   .stage-viewport {
     position: fixed;
@@ -953,8 +931,6 @@
   </div>
 </header>
 
-<button class="hud-btn fs-exit-pill no-print" id="fsExitCorner" title="Exit Fullscreen (Esc / F)">✕ Exit Fullscreen</button>
-
 <!-- Mobile / Tablet Hamburger Menu Drawer -->
 <div class="mobile-menu-backdrop no-print" id="mobileMenuBackdrop"></div>
 <div class="mobile-hud-menu no-print" id="mobileHudMenu" role="dialog" aria-label="Presentation Menu">
@@ -1753,8 +1729,7 @@ function scaleStage() {
   }
   document.body.classList.remove("is-mobile-layout");
   toggleMobileMenu(false);
-  const topSpace = document.body.classList.contains("is-fullscreen") ? 16 : 68;
-  const scale = Math.min((window.innerWidth - 20) / 1280, (window.innerHeight - topSpace) / 720);
+  const scale = Math.min((window.innerWidth - 20) / 1280, (window.innerHeight - 68) / 720);
   scaler.style.transform = `scale(${Math.max(0.25, scale)})`;
 }
 window.addEventListener("resize", () => { if (!isCleanMode) scaleStage(); });
@@ -1846,7 +1821,6 @@ function initPresentation() {
   document.getElementById("btnExportPDF").onclick = exportToPDF;
   document.getElementById("btnPrintPDF").onclick = () => window.print();
   document.getElementById("btnFullscreen").onclick = toggleFullscreen;
-  document.getElementById("fsExitCorner").onclick = () => toggleFullscreen(false);
 
   // Hamburger Mobile Menu
   document.getElementById("btnHamburger").onclick = () => toggleMobileMenu();
@@ -1896,16 +1870,6 @@ function initPresentation() {
     }
   });
 
-  // Reveal top HUD bar on hover near top edge in desktop fullscreen
-  let hudPeekTimer = null;
-  document.addEventListener("mousemove", e => {
-    if (!document.body.classList.contains("is-fullscreen") || isMobileViewport()) return;
-    if (e.clientY <= 56) {
-      document.body.classList.add("hud-peek");
-      clearTimeout(hudPeekTimer);
-      hudPeekTimer = setTimeout(() => document.body.classList.remove("hud-peek"), 1800);
-    }
-  });
   ["fullscreenchange", "webkitfullscreenchange", "msfullscreenchange"].forEach(ev => {
     document.addEventListener(ev, syncFullscreenState);
   });
@@ -1925,7 +1889,6 @@ function isFullscreenActive() {
 function syncFullscreenState() {
   const active = isFullscreenActive();
   document.body.classList.toggle("is-fullscreen", active);
-  if (!active) document.body.classList.remove("hud-peek");
   const btn = document.getElementById("btnFullscreen");
   const mBtn = document.getElementById("mMenuFullscreen");
   if (btn) {
