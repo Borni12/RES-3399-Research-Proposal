@@ -139,6 +139,7 @@
 
   .slide {
     position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
     inset: 0;
     width: 1280px;
     height: 720px;
@@ -373,6 +374,7 @@
     overflow: hidden;
     border: 1px solid rgba(34, 211, 238, 0.4);
     background: #070e1f;
+    -webkit-user-select: none;
     user-select: none;
   }
   .wipe-handle {
@@ -619,8 +621,10 @@
   .mobile-menu-backdrop {
     display: none;
     position: fixed;
+    top: 52px; right: 0; bottom: 0; left: 0;
     inset: 52px 0 0 0;
     background: rgba(3, 7, 18, 0.65);
+    -webkit-backdrop-filter: blur(3px);
     backdrop-filter: blur(3px);
     z-index: 1080;
   }
@@ -636,6 +640,7 @@
     z-index: 1090;
     flex-direction: column;
     gap: 8px;
+    max-height: calc(100vh - 110px);
     max-height: calc(100dvh - 110px);
     overflow-y: auto;
   }
@@ -694,6 +699,7 @@
     width: 100%;
     max-width: 100%;
     height: auto;
+    min-height: calc(100vh - 134px);
     min-height: calc(100dvh - 134px);
     opacity: 1;
     transform: none;
@@ -1633,6 +1639,33 @@
 <script src="./presentation_assets/jspdf.umd.min.js"></script>
 
 <script>
+// Cross-browser CanvasRenderingContext2D.roundRect polyfill (Safari <16, Firefox <112, older Chrome/Edge)
+if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+    let tl = 0, tr = 0, br = 0, bl = 0;
+    if (Array.isArray(r)) {
+      tl = r[0] || 0; tr = r[1] !== undefined ? r[1] : tl;
+      br = r[2] !== undefined ? r[2] : tl; bl = r[3] !== undefined ? r[3] : tr;
+    } else if (typeof r === "number") {
+      tl = tr = br = bl = r;
+    }
+    const maxR = Math.min(Math.abs(w), Math.abs(h)) / 2;
+    tl = Math.min(tl, maxR); tr = Math.min(tr, maxR);
+    br = Math.min(br, maxR); bl = Math.min(bl, maxR);
+    this.moveTo(x + tl, y);
+    this.lineTo(x + w - tr, y);
+    this.quadraticCurveTo(x + w, y, x + w, y + tr);
+    this.lineTo(x + w, y + h - br);
+    this.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+    this.lineTo(x + bl, y + h);
+    this.quadraticCurveTo(x, y + h, x, y + h - bl);
+    this.lineTo(x, y + tl);
+    this.quadraticCurveTo(x, y, x + tl, y);
+    this.closePath();
+    return this;
+  };
+}
+
 // ==================== 1. EMBEDDED MEDIA & INITIALIZATION ====================
 let tunnelImgObj = null;
 document.addEventListener("DOMContentLoaded", () => {
@@ -2107,14 +2140,14 @@ window.addEventListener("load", () => { drawSlideCanvases(animTime, true, 1); })
 
 function startAllAnimations() {
   // Paint all 11 canvases once synchronously so static/PDF snapshots never see blank canvases
-  drawSlideCanvases(animTime, true, 1);
+  try { drawSlideCanvases(animTime, true, 1); } catch (e) {}
   didInitialDraw = true;
 
   function tick(now) {
     animTime += 0.03;
     clashBoost = Math.max(0, clashBoost - 0.015);
     const prog = isCleanMode ? 1 : Math.min(1, (now - outcomeAnimStart) / 900);
-    drawSlideCanvases(animTime, false, prog);
+    try { drawSlideCanvases(animTime, false, prog); } catch (e) {}
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
