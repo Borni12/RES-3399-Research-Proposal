@@ -597,14 +597,84 @@
   .mobile-bottom-nav .hud-counter { font-size: 13px; font-weight: 700; color: var(--text-main); }
 
   .hud-nav-desktop { display: inline-flex; align-items: center; gap: 4px; }
-  body.is-mobile-layout .hud-nav-desktop { display: none; }
-  body.is-mobile-layout .mobile-bottom-nav { display: flex; }
+  .hud-desktop-only { display: inline-flex; align-items: center; gap: 4px; }
+  .hud-hamburger {
+    display: none;
+    background: #162447;
+    color: var(--text-main);
+    border: 1px solid rgba(34, 211, 238, 0.42);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .hud-hamburger.active { background: #0e7490; border-color: var(--cyan); color: #fff; }
+  .mobile-menu-backdrop {
+    display: none;
+    position: fixed;
+    inset: 52px 0 0 0;
+    background: rgba(3, 7, 18, 0.65);
+    backdrop-filter: blur(3px);
+    z-index: 1080;
+  }
+  .mobile-menu-backdrop.open { display: block; }
+  .mobile-hud-menu {
+    display: none;
+    position: fixed;
+    top: 52px; left: 0; right: 0;
+    background: rgba(9, 17, 36, 0.98);
+    border-bottom: 1px solid rgba(34, 211, 238, 0.45);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    padding: 12px;
+    z-index: 1090;
+    flex-direction: column;
+    gap: 8px;
+    max-height: calc(100dvh - 110px);
+    overflow-y: auto;
+  }
+  .mobile-hud-menu.open { display: flex; }
+  .mobile-menu-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .mobile-hud-menu .hud-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 10px 10px;
+    font-size: 13px;
+    border-radius: 9px;
+  }
+  .mobile-menu-label {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  body.is-mobile-layout .hud-bar { overflow-x: hidden; padding: 0 12px; }
+  body.is-mobile-layout .hud-nav-desktop,
+  body.is-mobile-layout .hud-desktop-only { display: none !important; }
+  body.is-mobile-layout .hud-hamburger { display: inline-flex; }
+  body.is-mobile-layout .mobile-bottom-nav {
+    display: flex;
+    height: calc(54px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  body.is-mobile-layout .mobile-bottom-nav .hud-btn:disabled { opacity: 0.42; cursor: default; }
   body.is-mobile-layout .stage-viewport {
     display: block;
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
-    padding: 10px 10px 68px;
+    padding: 10px 10px calc(68px + env(safe-area-inset-bottom, 0px));
   }
   body.is-mobile-layout .stage-scaler {
     width: 100%;
@@ -681,16 +751,16 @@
   body.is-mobile-layout .stage-viewport .k-sub { font-size: clamp(12.5px, 3.3vw, 14px); }
 
   body.is-mobile-layout .stage-viewport .hero-content {
-    padding: 28px 20px;
+    padding: 26px 18px;
     max-width: 100%;
     height: auto;
-    min-height: 440px;
+    min-height: 360px;
   }
   body.is-mobile-layout .stage-viewport .hero-scrim {
     background: linear-gradient(180deg, rgba(6, 12, 28, 0.88) 0%, rgba(6, 12, 28, 0.82) 55%, rgba(6, 12, 28, 0.94) 100%);
   }
-  body.is-mobile-layout .stage-viewport .hero-title { font-size: clamp(28px, 7.6vw, 44px); }
-  body.is-mobile-layout .stage-viewport .hero-sub { font-size: clamp(14.5px, 3.8vw, 18px); margin-bottom: 16px; }
+  body.is-mobile-layout .stage-viewport .hero-title { font-size: clamp(26px, 7.4vw, 44px); overflow-wrap: break-word; }
+  body.is-mobile-layout .stage-viewport .hero-sub { font-size: clamp(14px, 3.8vw, 18px); margin-bottom: 16px; }
   body.is-mobile-layout .stage-viewport .hero-meta { font-size: 13px; padding: 12px 14px; }
   body.is-mobile-layout .stage-viewport #coverParticlesCanvas { width: 100%; height: 100%; }
 
@@ -707,10 +777,20 @@
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
   }
+  body.is-mobile-layout .stage-viewport .grid-4-study .card { padding: 10px 8px !important; }
+  body.is-mobile-layout .stage-viewport .grid-4-study .k-sub { font-size: 11.5px !important; }
   body.is-mobile-layout .stage-viewport .grid-7-timeline {
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
   }
+  body.is-mobile-layout .stage-viewport .clean-table { font-size: 12px; }
+  body.is-mobile-layout .stage-viewport .clean-table th,
+  body.is-mobile-layout .stage-viewport .clean-table td { padding: 7px 8px; }
+  body.is-mobile-layout .stage-viewport .ref-item { font-size: 12.5px; line-height: 1.45; margin-bottom: 8px; }
+  body.is-mobile-layout .stage-viewport .hotspot-pin { width: 34px; height: 34px; font-size: 14px; }
+  body.is-mobile-layout .stage-viewport .wipe-knob { width: 44px; height: 44px; }
+  body.is-mobile-layout .stage-viewport .wipe-badge { font-size: 9.5px !important; padding: 3px 7px !important; max-width: 45%; }
+  body.is-mobile-layout .stage-viewport #simRtdiSlider { flex: 1; min-width: 110px; width: auto !important; }
 
   body.is-mobile-layout .stage-viewport .vis-frame {
     height: auto !important;
@@ -779,7 +859,7 @@
   }
   @media (max-width: 480px) {
     body.is-mobile-layout .overview-grid { grid-template-columns: 1fr; }
-    body.is-mobile-layout .hud-brand { display: none; }
+    body.is-mobile-layout .mobile-menu-grid { grid-template-columns: 1fr 1fr; }
   }
 
   /* Print / Vector PDF Mode */
@@ -822,20 +902,43 @@
       <span class="hud-counter" id="slideCounter">01 / 15</span>
       <button class="hud-btn" id="btnNext">Next ▶</button>
     </span>
-    <button class="hud-btn" id="btnGrid">⊞ Slides</button>
+    <span class="hud-desktop-only">
+      <button class="hud-btn" id="btnGrid">⊞ Slides</button>
+    </span>
   </div>
   <div class="hud-group">
     <div class="hud-timer" id="paceTimer" title="Click to Start/Pause 7:00 Timer (Shortcut: T)">⏱ 00:00 / 07:00</div>
-    <button class="hud-btn" id="btnResetTimer" title="Reset Timer">↺</button>
-    <button class="hud-btn" id="btnNotes" title="Toggle Script (N)">📝 Script</button>
-    <button class="hud-btn" id="btnQA" title="Q&A Prep (Q)">💬 Q&amp;A</button>
+    <span class="hud-desktop-only">
+      <button class="hud-btn" id="btnResetTimer" title="Reset Timer">↺</button>
+      <button class="hud-btn" id="btnNotes" title="Toggle Script (N)">📝 Script</button>
+      <button class="hud-btn" id="btnQA" title="Q&A Prep (Q)">💬 Q&amp;A</button>
+    </span>
+    <button class="hud-hamburger" id="btnHamburger" aria-expanded="false" aria-controls="mobileHudMenu" aria-label="Open menu">☰ Menu</button>
   </div>
-  <div class="hud-group">
+  <div class="hud-group hud-desktop-only">
     <button class="hud-btn primary" id="btnExportPPTX">⬇ Convert to .PPTX</button>
     <button class="hud-btn accent-coral" id="btnExportPDF">⬇ Convert to .PDF</button>
     <button class="hud-btn" id="btnPrintPDF">🖨 Print PDF</button>
   </div>
 </header>
+
+<!-- Mobile / Tablet Hamburger Menu Drawer -->
+<div class="mobile-menu-backdrop no-print" id="mobileMenuBackdrop"></div>
+<div class="mobile-hud-menu no-print" id="mobileHudMenu" role="dialog" aria-label="Presentation Menu">
+  <div class="mobile-menu-label">Navigation &amp; Presenter Tools</div>
+  <div class="mobile-menu-grid">
+    <button class="hud-btn" id="mMenuGrid">⊞ All 15 Slides</button>
+    <button class="hud-btn" id="mMenuNotes">📝 Speaker Script</button>
+    <button class="hud-btn" id="mMenuQA">💬 Q&amp;A Defense</button>
+    <button class="hud-btn" id="mMenuResetTimer">↺ Reset Timer</button>
+  </div>
+  <div class="mobile-menu-label">Export Deck</div>
+  <div class="mobile-menu-grid">
+    <button class="hud-btn primary" id="mMenuPPTX">⬇ .PPTX Deck</button>
+    <button class="hud-btn accent-coral" id="mMenuPDF">⬇ .PDF Deck</button>
+  </div>
+  <button class="hud-btn" id="mMenuPrint">🖨 Print / Save Vector PDF</button>
+</div>
 
 <!-- ==================== PRESENTATION STAGE ==================== -->
 <main class="stage-viewport">
@@ -913,7 +1016,7 @@
       <div class="slide-body">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; flex-wrap:wrap;">
           <h2 class="slide-title k-anim d1" style="margin:0;">Current Fixes <span class="hl-coral">Blind the Surgeon</span></h2>
-          <div style="display:flex; gap:6px; align-items:center;">
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <button class="pill-btn" id="wipeBtnOld" onclick="setWipePreset(0.88, this)" style="padding:5px 10px; font-size:11.5px;">◀ Old: Fixed Tunnel</button>
             <button class="pill-btn active" id="wipeBtnSplit" onclick="setWipePreset(0.50, this)" style="padding:5px 10px; font-size:11.5px;">↔ Split Compare</button>
             <button class="pill-btn active-mint" id="wipeBtnNew" onclick="setWipePreset(0.12, this)" style="padding:5px 10px; font-size:11.5px; border-color:rgba(52,211,153,0.45);">Bio-Adaptive ★</button>
@@ -923,8 +1026,8 @@
           <div class="wipe-container k-anim d2" id="wipeBox">
             <canvas id="wipeCanvas" width="720" height="500" style="width:100%; height:100%; display:block;"></canvas>
             <div class="wipe-handle" id="wipeHandle" style="left:50%;"><div class="wipe-knob">↔</div></div>
-            <div style="position:absolute; top:10px; left:12px; background:rgba(7,14,31,0.86); border:1px solid rgba(251,113,133,0.5); border-radius:8px; padding:4px 10px; font-size:11px; font-weight:800; color:#fb7185; pointer-events:none; z-index:4;">FIXED TUNNEL (v &gt; 0.5 m/s)</div>
-            <div style="position:absolute; top:10px; right:12px; background:rgba(7,14,31,0.86); border:1px solid rgba(52,211,153,0.55); border-radius:8px; padding:4px 10px; font-size:11px; font-weight:800; color:#34d399; pointer-events:none; z-index:4;">BIO-ADAPTIVE • σ(RTDI) CLEAR</div>
+            <div class="wipe-badge" style="position:absolute; top:10px; left:12px; background:rgba(7,14,31,0.86); border:1px solid rgba(251,113,133,0.5); border-radius:8px; padding:4px 10px; font-size:11px; font-weight:800; color:#fb7185; pointer-events:none; z-index:4;">FIXED TUNNEL (v &gt; 0.5 m/s)</div>
+            <div class="wipe-badge" style="position:absolute; top:10px; right:12px; background:rgba(7,14,31,0.86); border:1px solid rgba(52,211,153,0.55); border-radius:8px; padding:4px 10px; font-size:11px; font-weight:800; color:#34d399; pointer-events:none; z-index:4;">BIO-ADAPTIVE • σ(RTDI) CLEAR</div>
             <div class="vis-caption" style="z-index:7;">
               <span class="hl-coral">◀ Old: Fixed Tunnel (v &gt; 0.5 m/s) Hides Organ</span>
               <span class="hl-mint">New: Bio-Adaptive Keeps Tools Clear ▶</span>
@@ -1023,7 +1126,7 @@
       <div class="slide-body">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; flex-wrap:wrap;">
           <h2 class="slide-title k-anim d1" style="margin:0; font-size:32px;">Experience It Live: <span class="hl-mint">Smart Halo vs. Blind Tunnel</span></h2>
-          <div style="display:flex; gap:8px; align-items:center;">
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
             <button class="pill-btn" id="simModeA" onclick="setSimMode('A')">1. Unrestricted</button>
             <button class="pill-btn" id="simModeB" onclick="setSimMode('B')">2. Fixed Tunnel</button>
             <button class="pill-btn active-mint" id="simModeC" onclick="setSimMode('C')">3. Bio-Adaptive ★</button>
@@ -1165,7 +1268,7 @@
         </div>
         <div class="grid-2" style="gap:20px;">
           <div class="card k-anim d3">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px; flex-wrap:wrap;">
               <div class="k-heading" style="margin:0;">3 × 3 Latin Square Order</div>
               <div style="display:flex; gap:5px;" class="no-print">
                 <button class="pill-btn active" style="padding:4px 9px; font-size:11.5px;" onclick="highlightLatin(0,this)">Grp 1</button>
@@ -1588,6 +1691,7 @@ function scaleStage() {
     return;
   }
   document.body.classList.remove("is-mobile-layout");
+  toggleMobileMenu(false);
   const scale = Math.min((window.innerWidth - 20) / 1280, (window.innerHeight - 68) / 720);
   scaler.style.transform = `scale(${Math.max(0.25, scale)})`;
 }
@@ -1607,6 +1711,11 @@ function goToSlide(n) {
   document.getElementById("slideCounter").textContent = counterText;
   const mCounter = document.getElementById("mobileSlideCounter");
   if (mCounter) mCounter.textContent = counterText;
+  const mPrev = document.getElementById("mBtnPrev");
+  const mNext = document.getElementById("mBtnNext");
+  if (mPrev) mPrev.disabled = currentSlide <= 1;
+  if (mNext) mNext.disabled = currentSlide >= totalSlides;
+  toggleMobileMenu(false);
   if (document.body.classList.contains("is-mobile-layout")) {
     const vp = document.querySelector(".stage-viewport");
     if (vp) vp.scrollTop = 0;
@@ -1675,6 +1784,17 @@ function initPresentation() {
   document.getElementById("btnExportPDF").onclick = exportToPDF;
   document.getElementById("btnPrintPDF").onclick = () => window.print();
 
+  // Hamburger Mobile Menu
+  document.getElementById("btnHamburger").onclick = () => toggleMobileMenu();
+  document.getElementById("mobileMenuBackdrop").onclick = () => toggleMobileMenu(false);
+  document.getElementById("mMenuGrid").onclick = () => { toggleMobileMenu(false); toggleOverview(); };
+  document.getElementById("mMenuNotes").onclick = () => { toggleMobileMenu(false); toggleNotes(); };
+  document.getElementById("mMenuQA").onclick = () => { toggleMobileMenu(false); toggleQA(); };
+  document.getElementById("mMenuResetTimer").onclick = () => { document.getElementById("btnResetTimer").click(); toggleMobileMenu(false); };
+  document.getElementById("mMenuPPTX").onclick = () => { toggleMobileMenu(false); exportToPPTX(); };
+  document.getElementById("mMenuPDF").onclick = () => { toggleMobileMenu(false); exportToPDF(); };
+  document.getElementById("mMenuPrint").onclick = () => { toggleMobileMenu(false); window.print(); };
+
   // Touch swipe navigation on mobile/tablet
   const vpEl = document.querySelector(".stage-viewport");
   let swipeX = 0, swipeY = 0, swipeIgnore = false;
@@ -1705,11 +1825,25 @@ function initPresentation() {
     else if (e.key.toLowerCase() === "t") toggleTimer();
     else if (e.key === "Escape") {
       document.querySelectorAll(".modal-overlay, .drawer").forEach(el => el.classList.remove("open"));
+      toggleMobileMenu(false);
     }
   });
 
   initWipeSlider();
   startAllAnimations();
+}
+
+function toggleMobileMenu(force) {
+  const menu = document.getElementById("mobileHudMenu");
+  const backdrop = document.getElementById("mobileMenuBackdrop");
+  const btn = document.getElementById("btnHamburger");
+  if (!menu || !backdrop || !btn) return;
+  const open = typeof force === "boolean" ? force : !menu.classList.contains("open");
+  menu.classList.toggle("open", open);
+  backdrop.classList.toggle("open", open);
+  btn.classList.toggle("active", open);
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  btn.textContent = open ? "✕ Close" : "☰ Menu";
 }
 
 function updateNotesDrawer() {
