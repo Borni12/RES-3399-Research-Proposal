@@ -116,6 +116,28 @@
   .hud-timer.warn { color: var(--amber); border-color: var(--amber); background: rgba(251, 191, 36, 0.16); }
   .hud-timer.over { color: var(--coral); border-color: var(--coral); background: rgba(251, 113, 133, 0.18); }
 
+  /* Fullscreen Presentation Mode */
+  .hud-bar { transition: transform 0.25s ease, opacity 0.25s ease; }
+  body.is-fullscreen .hud-bar { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+  body.is-fullscreen.hud-peek .hud-bar { transform: translateY(0); opacity: 1; pointer-events: auto; }
+  body.is-fullscreen .stage-viewport { top: 0 !important; }
+  body.is-fullscreen.is-mobile-layout .stage-viewport { padding-top: 12px !important; }
+  .fs-exit-pill {
+    display: none;
+    position: fixed;
+    top: 10px;
+    right: 12px;
+    z-index: 1060;
+    background: rgba(7, 14, 31, 0.85);
+    border: 1px solid rgba(34, 211, 238, 0.5);
+    color: var(--text-main);
+    opacity: 0.32;
+    transition: opacity 0.2s ease, background 0.15s ease;
+  }
+  .fs-exit-pill:hover, .fs-exit-pill:focus-visible { opacity: 1; background: #0e7490; }
+  body.is-fullscreen .fs-exit-pill { display: inline-flex; }
+  body.is-fullscreen.hud-peek .fs-exit-pill { display: none; }
+
   /* ==================== STAGE & CINEMATIC TRANSITIONS ==================== */
   .stage-viewport {
     position: fixed;
@@ -927,8 +949,11 @@
     <button class="hud-btn primary" id="btnExportPPTX">⬇ Convert to .PPTX</button>
     <button class="hud-btn accent-coral" id="btnExportPDF">⬇ Convert to .PDF</button>
     <button class="hud-btn" id="btnPrintPDF">🖨 Print PDF</button>
+    <button class="hud-btn" id="btnFullscreen" title="Toggle Fullscreen (F)">⛶ Fullscreen</button>
   </div>
 </header>
+
+<button class="hud-btn fs-exit-pill no-print" id="fsExitCorner" title="Exit Fullscreen (Esc / F)">✕ Exit Fullscreen</button>
 
 <!-- Mobile / Tablet Hamburger Menu Drawer -->
 <div class="mobile-menu-backdrop no-print" id="mobileMenuBackdrop"></div>
@@ -938,14 +963,15 @@
     <button class="hud-btn" id="mMenuGrid">⊞ All 15 Slides</button>
     <button class="hud-btn" id="mMenuNotes">📝 Speaker Script</button>
     <button class="hud-btn" id="mMenuQA">💬 Q&amp;A Defense</button>
-    <button class="hud-btn" id="mMenuResetTimer">↺ Reset Timer</button>
+    <button class="hud-btn" id="mMenuFullscreen">⛶ Fullscreen</button>
   </div>
-  <div class="mobile-menu-label">Export Deck</div>
+  <div class="mobile-menu-label">Timer &amp; Export Deck</div>
   <div class="mobile-menu-grid">
     <button class="hud-btn primary" id="mMenuPPTX">⬇ .PPTX Deck</button>
     <button class="hud-btn accent-coral" id="mMenuPDF">⬇ .PDF Deck</button>
+    <button class="hud-btn" id="mMenuResetTimer">↺ Reset Timer</button>
+    <button class="hud-btn" id="mMenuPrint">🖨 Print PDF</button>
   </div>
-  <button class="hud-btn" id="mMenuPrint">🖨 Print / Save Vector PDF</button>
 </div>
 
 <!-- ==================== PRESENTATION STAGE ==================== -->
@@ -1727,7 +1753,8 @@ function scaleStage() {
   }
   document.body.classList.remove("is-mobile-layout");
   toggleMobileMenu(false);
-  const scale = Math.min((window.innerWidth - 20) / 1280, (window.innerHeight - 68) / 720);
+  const topSpace = document.body.classList.contains("is-fullscreen") ? 16 : 68;
+  const scale = Math.min((window.innerWidth - 20) / 1280, (window.innerHeight - topSpace) / 720);
   scaler.style.transform = `scale(${Math.max(0.25, scale)})`;
 }
 window.addEventListener("resize", () => { if (!isCleanMode) scaleStage(); });
@@ -1818,6 +1845,8 @@ function initPresentation() {
   document.getElementById("btnExportPPTX").onclick = exportToPPTX;
   document.getElementById("btnExportPDF").onclick = exportToPDF;
   document.getElementById("btnPrintPDF").onclick = () => window.print();
+  document.getElementById("btnFullscreen").onclick = toggleFullscreen;
+  document.getElementById("fsExitCorner").onclick = () => toggleFullscreen(false);
 
   // Hamburger Mobile Menu
   document.getElementById("btnHamburger").onclick = () => toggleMobileMenu();
@@ -1825,6 +1854,7 @@ function initPresentation() {
   document.getElementById("mMenuGrid").onclick = () => { toggleMobileMenu(false); toggleOverview(); };
   document.getElementById("mMenuNotes").onclick = () => { toggleMobileMenu(false); toggleNotes(); };
   document.getElementById("mMenuQA").onclick = () => { toggleMobileMenu(false); toggleQA(); };
+  document.getElementById("mMenuFullscreen").onclick = () => { toggleMobileMenu(false); toggleFullscreen(); };
   document.getElementById("mMenuResetTimer").onclick = () => { document.getElementById("btnResetTimer").click(); toggleMobileMenu(false); };
   document.getElementById("mMenuPPTX").onclick = () => { toggleMobileMenu(false); exportToPPTX(); };
   document.getElementById("mMenuPDF").onclick = () => { toggleMobileMenu(false); exportToPDF(); };
@@ -1858,14 +1888,82 @@ function initPresentation() {
     else if (e.key.toLowerCase() === "g") toggleOverview();
     else if (e.key.toLowerCase() === "q") toggleQA();
     else if (e.key.toLowerCase() === "t") toggleTimer();
+    else if (e.key.toLowerCase() === "f") { e.preventDefault(); toggleFullscreen(); }
     else if (e.key === "Escape") {
       document.querySelectorAll(".modal-overlay, .drawer").forEach(el => el.classList.remove("open"));
       toggleMobileMenu(false);
+      if (document.body.classList.contains("is-zen-fullscreen")) toggleFullscreen(false);
     }
+  });
+
+  // Reveal top HUD bar on hover near top edge in desktop fullscreen
+  let hudPeekTimer = null;
+  document.addEventListener("mousemove", e => {
+    if (!document.body.classList.contains("is-fullscreen") || isMobileViewport()) return;
+    if (e.clientY <= 56) {
+      document.body.classList.add("hud-peek");
+      clearTimeout(hudPeekTimer);
+      hudPeekTimer = setTimeout(() => document.body.classList.remove("hud-peek"), 1800);
+    }
+  });
+  ["fullscreenchange", "webkitfullscreenchange", "msfullscreenchange"].forEach(ev => {
+    document.addEventListener(ev, syncFullscreenState);
   });
 
   initWipeSlider();
   startAllAnimations();
+}
+
+function getNativeFullscreenEl() {
+  return document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement || null;
+}
+
+function isFullscreenActive() {
+  return Boolean(getNativeFullscreenEl() || document.body.classList.contains("is-zen-fullscreen"));
+}
+
+function syncFullscreenState() {
+  const active = isFullscreenActive();
+  document.body.classList.toggle("is-fullscreen", active);
+  if (!active) document.body.classList.remove("hud-peek");
+  const btn = document.getElementById("btnFullscreen");
+  const mBtn = document.getElementById("mMenuFullscreen");
+  if (btn) {
+    btn.classList.toggle("active", active);
+    btn.textContent = active ? "✕ Exit Full" : "⛶ Fullscreen";
+  }
+  if (mBtn) {
+    mBtn.classList.toggle("active", active);
+    mBtn.textContent = active ? "✕ Exit Fullscreen" : "⛶ Fullscreen";
+  }
+  if (!isCleanMode) scaleStage();
+}
+
+async function toggleFullscreen(force) {
+  const currentlyFs = isFullscreenActive();
+  const wantFs = typeof force === "boolean" ? force : !currentlyFs;
+  if (!wantFs) {
+    document.body.classList.remove("is-zen-fullscreen");
+    if (getNativeFullscreenEl()) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        else if (document.msExitFullscreen) document.msExitFullscreen();
+      } catch (e) {}
+    }
+    syncFullscreenState();
+    return;
+  }
+  const root = document.documentElement;
+  try {
+    if (root.requestFullscreen) await root.requestFullscreen();
+    else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+    else if (root.msRequestFullscreen) root.msRequestFullscreen();
+    else document.body.classList.add("is-zen-fullscreen");
+  } catch (e) {
+    document.body.classList.add("is-zen-fullscreen");
+  }
+  syncFullscreenState();
 }
 
 function toggleMobileMenu(force) {
